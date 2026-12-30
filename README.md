@@ -1,0 +1,115 @@
+﻿# PhotoImport by Cosmo
+
+Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy auf einen Windows-PC: ab einem wählbaren Datum, mit Vorschau und sauber nach Aufnahmezeit benannt. Vom Handy wird nur gelesen, dort wird nichts geändert oder gelöscht. Alles bleibt auf deinem PC, das Programm überträgt nichts ins Internet.
+
+*Copies photos and videos from an iPhone or Android phone to a Windows PC via USB. The user interface is German only.*
+
+![PhotoImport im Design Hell mit geladener Vorschau](docs/hell.png)
+
+## Voraussetzungen
+
+- Windows 10 oder 11, 64 Bit. Getestet ist es bisher nur mit Windows 11 und einem einzigen iPhone. **Android ist neu und noch mit keinem echten Handy erprobt, nur mit einem simulierten.**
+- Ein USB-Kabel. iTunes ist nicht nötig, Windows bringt alles Übrige mit.
+- Für die große Ansicht von HEIC-Fotos eventuell die „HEIF-Bilderweiterungen“ aus dem Microsoft Store. Der Import klappt auch ohne.
+
+Die Oberfläche gibt es nur auf Deutsch.
+
+## Installation
+
+1. Unter [Releases](../../releases) die Datei `PhotoImport-….zip` herunterladen und **ganz entpacken**. `PhotoImport.exe` braucht die Dateien daneben.
+2. `PhotoImport.exe` starten.
+
+Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Start wahrscheinlich („Der Computer wurde durch Windows geschützt“). Über „Weitere Informationen“ und „Trotzdem ausführen“ geht es weiter. Wer das nicht möchte, kann die exe aus dem Quellcode selbst bauen, siehe unten.
+
+Deinstallieren: den Ordner löschen, dazu `%APPDATA%\PhotoImport` mit den Einstellungen.
+
+## Einmalig am iPhone
+
+- Einstellungen > Apps > Fotos > „Auf Mac oder PC übertragen“: **Originale beibehalten**
+- Ist bei iCloud-Fotos „iPhone-Speicher optimieren“ aktiv, liegen manche Originale nur in iCloud. Diese kommen per USB nicht (vollständig) an. Abhilfe: „Laden und Originale behalten“.
+
+## Android
+
+- Nach dem Anstecken das Handy entsperren und in den Benachrichtigungen USB auf **„Dateiübertragung“** (auch „Dateien übertragen“ oder „MTP“) stellen. Vorher sieht Windows das Handy meist gar nicht.
+- Durchsucht werden `DCIM`, `Pictures` und `Movies`, auch auf einer SD-Karte. Bilder, die nur in App-Ordnern liegen (zum Beispiel von WhatsApp), sind nicht dabei.
+- Papierkorb und versteckte Ordner werden ausgelassen.
+
+## Benutzung
+
+1. Handy per USB anschließen und entsperren. iPhone: „Vertrauen“ antippen. Android: „Dateiübertragung“ wählen. Es erscheint von selbst, und Cosmo meldet sich, sobald es entsperrt ist.
+2. Zielordner und Zeitraum wählen. Beim Startdatum helfen zwei Knöpfe:
+   - „Seit letztem Import“: Tag des neuesten Fotos, das dieses Programm schon in den Zielordner gebracht hat.
+   - „Ab neuestem Foto“: Aufnahmetag des neuesten Fotos in deiner Sammlung, egal wie es dorthin kam.
+
+   **Sammlung** ist der Ordner mit deinen bisherigen Fotos. Er wird nur für „Ab neuestem Foto“ gebraucht und dabei nur gelesen. Kopiert wird immer in den Zielordner. Ohne Sammlung wählst du das Datum einfach selbst.
+3. „Vorschau laden“, Unerwünschtes abwählen und importieren. Ein Klick auf eine Tagesüberschrift wählt den ganzen Tag ab oder an. Oder direkt „Alles importieren“.
+
+**Mehrere Handys:** Nimm für jedes einen eigenen Zielordner. „Seit letztem Import“ richtet sich nach dem neuesten Foto im Zielordner, sonst könnten Fotos des anderen Handys übersehen werden. Aus demselben Grund passt „Ab neuestem Foto“ nur, wenn die Sammlung von einem einzigen Handy stammt.
+
+**Wichtig:** Lösche Fotos erst vom Handy, wenn du die Kopien am PC geprüft und zusätzlich gesichert hast. Achte unten im Protokoll auf rote Meldungen: Einzelne Dateien gibt ein Handy manchmal per USB nicht heraus, sie fehlen dann im Import.
+
+Große Ansicht: Doppelklick, Lupe oder Eingabetaste auf einem Bild. Pfeiltasten blättern, die Leertaste wählt Fotos ab oder hält Videos an, Esc schließt.
+
+Das Symbol in der Taskleiste zeigt den Fortschritt. Bei Fehlern bleibt es rot, bis du das Fenster öffnest.
+
+Oben rechts lässt sich das Design wählen: Wie Windows, Hell, Dunkel, Kosmos, Ozean, Salbei oder Sand.
+
+![PhotoImport im Design Kosmos](docs/kosmos.png)
+
+Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\PhotoImport\settings.json`.
+
+## Optionen
+
+| Häkchen | Standard | Wirkung |
+| --- | --- | --- |
+| In Monatsordner sortieren | an | Ablage in `2026-12`, sonst alles in einem Ordner |
+| Videos mitkopieren | an | normale Videos |
+| Zielordner nach dem Import öffnen | aus | zeigt den Ordner im Explorer, sobald ein Import fertig ist und neue Dateien gebracht hat |
+| Kurze Videos von Live Photos mitkopieren | aus | der kurze Clip zu einem Live Photo |
+| Von bearbeiteten Fotos nur die neue Fassung | aus | lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt |
+
+## Verhalten
+
+- Dateinamen beginnen mit der Aufnahmezeit, z. B. `2026-12-01_14-03-22_IMG_1234.HEIC`. Nach Name sortiert ist jeder Ordner chronologisch.
+- Das Aufnahmedatum kommt aus den Metadaten, sonst gilt das Dateidatum des Handys. Fehlt auch das, zählt ein Datum im Dateinamen (`IMG_20261205_183010.jpg`).
+- Unterstützt werden HEIC, JPG, PNG, DNG, GIF, WebP, AVIF und TIFF sowie MOV, MP4, M4V und 3GP. Andere Formate, etwa Kamera-RAW wie CR3 oder ARW, übergeht das Programm ohne Meldung.
+- Reicht der Platz im Ziel nicht, bricht der Import ab, bevor etwas kopiert wird.
+- `PhotoImport-Protokoll.txt` im Zielordner merkt sich, was schon importiert wurde. Am PC gelöschte Fotos kommen deshalb nicht wieder. Protokoll löschen = alles neu prüfen.
+- Hat die Sammlung Jahresordner (`2026`), zählt der neueste davon, in dem Fotos liegen, samt Unterordnern. Andere Ordner daneben bleiben außen vor. Bilder ohne Aufnahmedatum (etwa aus WhatsApp) zählen nicht. Die Sammlung wird nur gelesen.
+- Der Tag des neuesten Fotos wird mit durchsucht. Was davon schon in der Sammlung liegt, erkennt das Programm nicht, nur was im Zielordner ist.
+- Ein Video zählt als Live-Photo-Video, wenn es ein Foto mit gleicher Nummer gibt, das höchstens 10 Sekunden entfernt aufgenommen wurde.
+- Beim ersten Öffnen eines Monatsordners braucht das iPhone etwa 50 ms je Datei, danach geht es fast sofort. Ordner außerhalb des Zeitraums werden übersprungen.
+- Fürs Enddatum zählt der ganze letzte Tag. Ist es leer, gilt „bis heute“.
+- Für die große Ansicht kopiert das Programm sichtbare Fotos schon vorab in den Temp-Ordner (höchstens etwa 1 GB) und löscht sie beim Schließen. Videos werden erst beim Öffnen geladen, große brauchen einige Sekunden.
+- Einen Zielordner, den es noch nicht gibt, legt der Import selbst an. Unter dem Feld erscheint dann ein Hinweis.
+- Sichtbare Vorschaubilder lädt das Programm zuerst. Hochkant-Fotos erscheinen kurz quer, bis ihre Drehung gelesen ist.
+- Kabel nicht während des Kopierens ziehen. Antwortet das iPhone danach falsch, hilft: abstecken, wieder anstecken, erneut starten. Dateien mit falscher Größe übernimmt das Programm nie.
+- Einzelne Dateien gibt das iPhone per USB nicht heraus: Windows sieht sie ohne Namen, und auch ein direkter Lesebefehl liefert keinen Inhalt (geprüft an fünf MP4-Videos ohne Datum). Das Programm nennt die Anzahl im Protokollfeld. Abhilfe: Datei auf iCloud.com herunterladen, oder am iPhone öffnen, duplizieren und erneut importieren (nicht getestet).
+
+## Für Entwickler
+
+- `PhotoImport.exe`: Startprogramm, enthält die drei `.cs`-Dateien fertig übersetzt. Nach Änderungen daran `Erstellen.ps1` ausführen, es genügt der Compiler von Windows.
+- `Erstellen.ps1 -Zip`: packt zusätzlich das Paket zum Weitergeben nach `dist`. Die Versionsnummer steht oben im Skript.
+- `PhotoImport starten.cmd`: startet nur die exe, für ältere Verknüpfungen
+- `PhotoImport.Start.cs`: Quelle des Startprogramms
+- `PhotoImport.Core.psm1`: Suche und Import ohne GUI
+- `PhotoImport.ps1`: Ablauf des Fensters und Farben der Designs
+- `PhotoImport.xaml`: Aufbau und Aussehen des Fensters
+- `PhotoImport.Ui.cs`: Fotogitter und Cosmo-Animation
+- `PhotoImport.Native.cs`: direkter Zugriff auf das Handy (nur lesend) und Ordnerdialog
+- `tests/Core.Tests.ps1`: Tests, ein lokaler Ordner spielt das Handy
+- `tests/Phone.Tests.ps1`: Tests des Gerätezugriffs gegen ein simuliertes Android-Handy und iPhone (`SimulatedPhone.cs`)
+
+Ohne Handy ausprobieren: `PhotoImport.exe -SourceFolder C:\Testbilder`
+
+## Fehler melden
+
+Unter [Issues](../../issues), am besten mit Windows-Version, Handymodell, Programmversion (Rechtsklick auf `PhotoImport.exe` > Eigenschaften > Details) und den roten Meldungen aus dem Protokollfeld. Issues sind öffentlich: bitte keine privaten Fotos oder Ordnernamen mitschicken.
+
+Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Cosmo ist das Maskottchen des Projekts. Die Bilder in `assets/cosmo` wurden mit KI erstellt und sind von der MIT-Lizenz ausgenommen: Sie dürfen unverändert zusammen mit PhotoImport weitergegeben, aber nicht für andere Projekte verwendet werden.
+
+PhotoImport ist ein privates Projekt und steht in keiner Verbindung zu Apple oder Google. iPhone, iCloud und iTunes sind Marken von Apple Inc., Android ist eine Marke von Google LLC.

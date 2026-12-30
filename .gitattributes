@@ -1,0 +1,3 @@
+# Dateien unverändert speichern: PhotoImport.exe enthält einen Fingerabdruck der .cs-Dateien,
+# und Windows PowerShell braucht BOM und CRLF.
+* -text

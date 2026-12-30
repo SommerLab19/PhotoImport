@@ -1,0 +1,17 @@
+﻿# Änderungen
+
+## 1.0.0
+
+Erste öffentliche Version von PhotoImport by Cosmo für Windows 10 und 11 (64 Bit), Oberfläche auf Deutsch.
+
+- Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy. Vom Handy wird nur gelesen.
+- Zeitraum wählbar, auf Wunsch ab dem letzten Import oder ab dem neuesten Foto der eigenen Sammlung
+- Vorschau mit Auswahl, große Ansicht für Fotos und Videos
+- Dateinamen mit Aufnahmezeit, Ablage in Monatsordnern, schon Importiertes wird übersprungen
+- Sieben Designs, Fortschritt in der Taskleiste
+
+Bekannte Grenzen:
+
+- Getestet mit Windows 11 und einem einzigen iPhone. Android lief bisher nur gegen ein simuliertes Handy.
+- Das Programm ist nicht signiert, Windows warnt deshalb wahrscheinlich beim ersten Start.
+- Einzelne Dateien gibt das iPhone per USB nicht heraus. Das Programm nennt ihre Anzahl.

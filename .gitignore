@@ -1,0 +1,4 @@
+# Eigene Einstellungen aus früheren Versionen bleiben auf dem PC
+settings.json
+# Fertige Pakete (Erstellen.ps1 -Zip)
+dist/
