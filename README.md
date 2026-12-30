@@ -20,7 +20,7 @@ Die Oberfläche gibt es nur auf Deutsch.
 
 ## Installation
 
-1. Unter [Releases](../../releases) die Datei `PhotoImport-….zip` herunterladen und **ganz entpacken**. `PhotoImport.exe` braucht die Dateien daneben.
+1. Unter [Releases](../../releases) die Datei `PhotoImport-….zip` herunterladen und **ganz entpacken**. `PhotoImport.exe` braucht den Ordner `assets` daneben.
 2. `PhotoImport.exe` starten.
 
 Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Start wahrscheinlich („Der Computer wurde durch Windows geschützt“). Über „Weitere Informationen“ und „Trotzdem ausführen“ geht es weiter. Wer das nicht möchte, kann die exe aus dem Quellcode selbst bauen, siehe unten.
@@ -92,17 +92,19 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 
 ## Für Entwickler
 
-- `PhotoImport.exe`: Startprogramm, enthält die drei `.cs`-Dateien fertig übersetzt. Nach Änderungen daran `Erstellen.ps1` ausführen, es genügt der Compiler von Windows.
+- `PhotoImport.exe`: das fertige Programm, übersetzt aus den `.cs`-Dateien und `PhotoImport.xaml`. Nach Änderungen daran `Erstellen.ps1` ausführen, es genügt der Compiler von Windows. PowerShell wird nur zum Bauen und Testen gebraucht.
 - `Erstellen.ps1 -Zip`: packt zusätzlich das Paket zum Weitergeben nach `dist`. Die Versionsnummer steht oben im Skript.
 - `PhotoImport starten.cmd`: startet nur die exe, für ältere Verknüpfungen
-- `PhotoImport.Start.cs`: Quelle des Startprogramms
-- `PhotoImport.Core.psm1`: Suche und Import ohne GUI
-- `PhotoImport.ps1`: Ablauf des Fensters und Farben der Designs
+- `PhotoImport.Start.cs`: Programmstart, höchstens ein Fenster
+- `PhotoImport.Core.cs`: Suche und Import ohne GUI, Einstellungen
+- `PhotoImport.Window.cs`: Ablauf des Fensters und Farben der Designs
+- `PhotoImport.Preview.cs`: Hintergrund-Thread mit der Verbindung zum Gerät, Bilder für Vorschau und große Ansicht
 - `PhotoImport.xaml`: Aufbau und Aussehen des Fensters
 - `PhotoImport.Ui.cs`: Fotogitter und Cosmo-Animation
 - `PhotoImport.Native.cs`: direkter Zugriff auf das Handy (nur lesend) und Ordnerdialog
-- `tests/Core.Tests.ps1`: Tests, ein lokaler Ordner spielt das Handy
+- `tests/Core.Tests.ps1`: Tests der fertigen exe, ein lokaler Ordner spielt das Handy
 - `tests/Phone.Tests.ps1`: Tests des Gerätezugriffs gegen ein simuliertes Android-Handy und iPhone (`SimulatedPhone.cs`)
+- `tests/Programm.ps1`: kurze Namen für die Tests
 
 Ohne Handy ausprobieren: `PhotoImport.exe -SourceFolder C:\Testbilder`
 

@@ -143,4 +143,14 @@ namespace PhotoImport
             public void Write(byte[] buffer, int count, IntPtr written) { throw new UnauthorizedAccessException("Es wurde versucht, auf das Handy zu schreiben."); }
         }
     }
+
+    // Quelle mit einer Datei ohne Datum, deren Name in Windows verboten ist. Die Auflistung bricht ab.
+    public class BrokenSource : MediaSource
+    {
+        public override string Root { get { return "DEVICE"; } }
+        public override string[] GetChildren(string parent) { Incomplete = true; return new[] { "1" }; }
+        public override SourceItem GetItem(string id) { return new SourceItem { Id = id, Name = "a:b?_20261205_183010.jpg", Size = 5 }; }
+        public override byte[] GetThumbnail(string id) { return new byte[0]; }
+        protected override IStreamReader OpenFile(string id) { return null; }
+    }
 }

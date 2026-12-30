@@ -1,7 +1,6 @@
-﻿// Wird beim Start übersetzt (C# 5, ohne Zusatzpakete): Zugriff auf das Gerät und Ordnerdialog.
+﻿// Zugriff auf das Gerät und Ordnerdialog (C# 5, ohne Zusatzpakete).
 // Das Gerät wird ausschließlich mit Leserechten geöffnet.
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -17,6 +16,9 @@ namespace PhotoImport
         public DateTime? First;     // frühestes Datum
         public bool IsFolder;
     }
+
+    // Zählt beim Kopieren mit, das Fenster liest es als Fortschritt.
+    public class CopyProgress { public long BytesDone; }
 
     // Quelle für den Import: ein USB-Gerät oder zum Testen ein lokaler Ordner.
     public abstract class MediaSource : IDisposable
@@ -51,8 +53,8 @@ namespace PhotoImport
             return start == null ? 0 : ImageHeader.GetRotation(start);
         }
 
-        // Kopiert eine Datei. state["BytesDone"] zählt mit.
-        public void Copy(string id, string path, IDictionary state)
+        // Kopiert eine Datei. progress zählt mit.
+        public void Copy(string id, string path, CopyProgress progress)
         {
             byte[] buffer = new byte[262144];
             using (IStreamReader reader = OpenFile(id))
@@ -60,7 +62,7 @@ namespace PhotoImport
                 for (int count; (count = reader.Read(buffer)) > 0; )
                 {
                     target.Write(buffer, 0, count);
-                    state["BytesDone"] = (long)state["BytesDone"] + count;
+                    progress.BytesDone += count;
                 }
         }
     }

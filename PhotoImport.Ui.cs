@@ -1,4 +1,4 @@
-﻿// Wird beim Start übersetzt (C# 5, WPF): Fotogitter der Vorschau und die Cosmo-Bühne.
+﻿// Fotogitter der Vorschau und die Cosmo-Bühne (C# 5, WPF).
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -39,7 +39,6 @@ namespace PhotoImport
             return c.R | c.G << 8 | c.B << 16;
         }
 
-        // In C#, weil PowerShell den Pinsel sonst verpackt ablegt und WPF ihn dann ablehnt.
         public static void SetColor(Window window, string key, string color)
         {
             SolidColorBrush brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
@@ -47,7 +46,7 @@ namespace PhotoImport
             window.Resources[key] = brush;
         }
 
-        // Eigenes Symbol in der Taskleiste statt PowerShell.
+        // Fester Name, unter dem Windows die Fenster in der Taskleiste zusammenfasst.
         public static void SetAppId() { SetCurrentProcessExplicitAppUserModelID("PhotoImport"); }
     }
 

@@ -1,6 +1,8 @@
-﻿# Einfache Tests ohne Zusatzmodule. Ein lokaler Ordner spielt das Handy.
+﻿# Einfache Tests ohne Zusatzmodule. Geprüft wird PhotoImport.exe selbst, ein lokaler Ordner spielt das Handy.
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..\PhotoImport.Core.psm1') -Force
+$app = Split-Path $PSScriptRoot
+$program = [Reflection.Assembly]::LoadFrom("$app\PhotoImport.exe")
+. (Join-Path $PSScriptRoot 'Programm.ps1')
 $script:failed = 0
 $latin1 = [Text.Encoding]::GetEncoding(28591)
 $root = Join-Path ([IO.Path]::GetTempPath()) ('PhotoImportTest-' + [guid]::NewGuid().ToString('N'))
@@ -33,7 +35,7 @@ function New-Atom([string]$Type, [byte[]]$Body) { [byte[]]((BE32 ($Body.Length +
 function Import([datetime]$Start, [bool]$Videos = $true, [bool]$Live = $false, [bool]$OnlyEdited = $false, [bool]$Months = $false) {
     $state = New-ImportState
     Invoke-PhotoImport -SourcePath $phone -TargetFolder $target -StartDate $Start -IncludeVideos $Videos -IncludeLiveVideos $Live -OnlyEdited $OnlyEdited -MonthFolders $Months -State $state
-    while ($state.Messages.Count) { Write-Host $state.Messages.Dequeue() }
+    $state.Messages.ToArray() | Write-Host
     $state
 }
 function Summary($s) { "$($s.Imported)/$($s.AlreadyThere)/$($s.TooOld)/$($s.Failed)" }
@@ -130,8 +132,8 @@ try {
     $null = New-Item -ItemType Directory "$root\gesperrt\DCIM"
     Assert-Equal 'False False True' "$(Test-DeviceReady 'gibt-es-nicht') $(Test-DeviceReady "$root\gesperrt") $(Test-DeviceReady $phone)" 'Gesperrtes Gerät wird erkannt'
 
-    $app = Split-Path $PSScriptRoot
-    Assert-Equal (Get-SourceStamp $app) ([Diagnostics.FileVersionInfo]::GetVersionInfo("$app\PhotoImport.exe").ProductVersion) 'PhotoImport.exe ist aktuell (sonst Erstellen.ps1 ausführen)'
+    Assert-Equal (& "$app\Erstellen.ps1" -Stand) ([Diagnostics.FileVersionInfo]::GetVersionInfo("$app\PhotoImport.exe").ProductVersion) 'PhotoImport.exe ist aktuell (sonst Erstellen.ps1 ausführen)'
+    Assert-Equal '' ($program.GetReferencedAssemblies().Name -like 'System.Management*') 'Programm kommt ohne PowerShell aus'
 
     # Zeitraum mit Enddatum, letzter Import, große Ansicht
     Assert-Equal ([datetime]'2026-11-20 08:00') (Get-LastImportDate $target) 'Datum des letzten Imports'
@@ -152,7 +154,7 @@ try {
     Assert-Equal '3/4/0/0' (Summary $s) 'Ohne Enddatum kommt der Rest nach'
 
     $entry = @(Find-ImportEntry -SourcePath $phone -TargetFolder "$root\leer" -StartDate '2026-12-12' -Exact -State (New-ImportState))[0]
-    $progress = @{ BytesDone = [long]0 }
+    $progress = New-Object PhotoImport.CopyProgress
     $path = Get-EntryView $entry "$root\ansicht" $progress
     Assert-Equal (Get-FileHash $entry.SourceId).Hash (Get-FileHash $path).Hash 'Große Ansicht bekommt die ganze Datei'
     Assert-Equal "$($entry.Size) 0" "$($progress.BytesDone) $($null = Get-EntryView $entry "$root\ansicht" $progress; $progress.BytesDone)" 'Zweites Öffnen ohne neues Laden'
@@ -186,21 +188,12 @@ try {
     [IO.File]::WriteAllText("$droid\SD-Karte\DCIM\d.mp4", 'd'); Set-FileDate "$droid\SD-Karte\DCIM\d.mp4" $day
     $found = @(Find-ImportEntry -SourcePath $droid -TargetFolder "$root\leer" -StartDate '2026-12-01' -Exact -State (New-ImportState))
     Assert-Equal 'a.jpg b.png c.3gp d.mp4 PXL_20261212_090000123.jpg' (($found.Name | Sort-Object) -join ' ') 'Android: nur Fotoordner, ohne Papierkorb und App-Daten'
-    $core = Get-Module PhotoImport.Core
-    $dates = 'IMG_20261205_183010.jpg', 'PXL_20261205_183010123.jpg', 'IMG-20261205-WA0001.jpg', '20269999_1.jpg', 'IMG_1234.JPG' | ForEach-Object { $d = & $core { param($n) Get-NameDate $n } $_; if ($d) { $d.ToString('MMdd-HHmmss') } else { '-' } }
+    $dates = 'IMG_20261205_183010.jpg', 'PXL_20261205_183010123.jpg', 'IMG-20261205-WA0001.jpg', '20269999_1.jpg', 'IMG_1234.JPG' | ForEach-Object { $d = [PhotoImport.CaptureDate]::FromName($_); if ($d) { $d.ToString('MMdd-HHmmss') } else { '-' } }
     Assert-Equal '1205-183010 1205-183010 1205-000000 - -' ($dates -join ' ') 'Datum aus Android-Dateinamen'
 
-    # Gerät ohne Datum, mit verbotenen Zeichen im Namen und abgebrochener Auflistung
-    $fake = [pscustomobject]@{ Incomplete = $true }
-    $fake | Add-Member ScriptMethod GetChildren { , @('1') }
-    $fake | Add-Member ScriptMethod GetItem { [pscustomobject]@{ Name = 'a:b?_20261205_183010.jpg'; Size = 5; Date = $null; First = $null; IsFolder = $false } }
-    $state = New-ImportState
-    $item = & $core { param($s, $state) Get-MediaItem $s 'DEVICE' '' ([datetime]::MinValue) ([datetime]::MaxValue) $state } $fake $state
-    Assert-Equal "a_b__20261205_183010.jpg $([datetime]'2026-12-05 18:30:10')" "$($item.Name) $($item.Date)" 'Name für Windows bereinigt, Datum aus dem Namen'
-    Assert-Equal 'True' ($state.Messages.Dequeue() -like 'ACHTUNG*nicht vollständig*') 'Unvollständige Auflistung wird gemeldet'
     Write-Photo "$root\ohne.HEIC" '2026:12:05 09:00:00' $new $true 'ftypheic'
     Assert-Equal ([datetime]'2026-12-05 09:00:00') (Get-CaptureDate "$root\ohne.HEIC") 'HEIC ohne Exif-Kennung'
-    $message = try { Import-Entry @([pscustomobject]@{ Id = 1; Name = 'x.jpg'; Size = 1PB }) "$root\voll" ([datetime]::MinValue) $false (New-ImportState); '' } catch { $_.Exception.Message }
+    $message = try { Import-Entry @(New-Object PhotoImport.MediaEntry -Property @{ Id = 1; Name = 'x.jpg'; Size = 1PB }) "$root\voll" ([datetime]::MinValue) $false (New-ImportState); '' } catch { $_.Exception.Message }
     Assert-Equal 'True' ($message -like 'Zu wenig Platz*') 'Zu wenig Speicherplatz wird vorher gemeldet'
 
     $null = New-Item -ItemType Directory "$root\app"
@@ -214,6 +207,15 @@ try {
     Save-ImportSettings $file @{ TargetFolder = $target; StartDate = [datetime]'2026-12-01'; IncludeVideos = $false; IncludeLiveVideos = $true; Theme = 'Kosmos'; OpenFolder = $true; ArchiveFolder = $archive }
     $r = Read-ImportSettings $file
     Assert-Equal "$target|2026-12-01|False|True|True|Kosmos|True|$archive" "$($r.TargetFolder)|$($r.StartDate.ToString('yyyy-MM-dd'))|$($r.IncludeVideos)|$($r.IncludeLiveVideos)|$($r.MonthFolders)|$($r.Theme)|$($r.OpenFolder)|$($r.ArchiveFolder)" 'Einstellungen gemerkt'
+    # Bis 1.0.1 schrieb PowerShell die Datei. Beide Fassungen müssen die Einstellungen der anderen lesen können.
+    @{ TargetFolder = $target; StartDate = '2026-12-01'; OnlyEdited = $true; MonthFolders = $false; Theme = 'Sand' } | ConvertTo-Json | Set-Content -LiteralPath $file -Encoding UTF8
+    $r = Read-ImportSettings $file
+    Assert-Equal "$target|2026-12-01|True|False|True|Sand" "$($r.TargetFolder)|$($r.StartDate.ToString('yyyy-MM-dd'))|$($r.OnlyEdited)|$($r.MonthFolders)|$($r.IncludeVideos)|$($r.Theme)" 'Einstellungen aus Version 1.0 gelesen'
+    $r.Save($file)
+    $json = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-Equal "$target|2026-12-01|True" "$($json.TargetFolder)|$($json.StartDate)|$($json.OnlyEdited)" 'Einstellungen bleiben für Version 1.0 lesbar'
+    [IO.File]::WriteAllText($file, '{ kaputt')
+    Assert-Equal 'True' (Read-ImportSettings $file).IncludeVideos 'Beschädigte Einstellungen: Standardwerte'
 }
 finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 

@@ -1,5 +1,12 @@
 ﻿# Änderungen
 
+## 1.1.0
+
+- PhotoImport ist jetzt ein fertig übersetztes Programm. Bisher startete die exe PowerShell-Skripte, was manche Virenscanner womöglich für verdächtig halten.
+- Startet schneller und braucht weniger Arbeitsspeicher
+- Bedienung, Dateinamen, Protokoll und Einstellungen bleiben gleich
+- Aus dem Paket fallen `PhotoImport.ps1`, `PhotoImport.Core.psm1` und `PhotoImport.xaml` weg. Beim Aktualisieren am besten in einen neuen Ordner entpacken.
+
 ## 1.0.1
 
 - Neuer Name des Herausgebers: SommerLab19 (vorher msommer19)

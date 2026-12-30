@@ -1,13 +1,10 @@
-﻿// Startprogramm ohne Konsolenfenster. Führt PhotoImport.ps1 im eigenen Prozess aus und
-// enthält PhotoImport.Ui.cs und PhotoImport.Native.cs fertig übersetzt (siehe Erstellen.ps1).
+﻿// Programmstart: höchstens ein Fenster, Angaben aus der Befehlszeile.
 using System;
 using System.Diagnostics;
-using System.IO;
-using System.Management.Automation;
-using System.Management.Automation.Runspaces;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using PhotoImport;
 
 static class Program
 {
@@ -25,7 +22,7 @@ static class Program
         return IntPtr.Zero;
     }
 
-    // Argumente wie bei PhotoImport.ps1: -SourceFolder Pfad -SettingsPath Pfad
+    // Zum Ausprobieren: -SourceFolder Pfad (Ordner statt Gerät) -SettingsPath Pfad (andere Einstellungsdatei)
     [STAThread]
     static int Main(string[] args)
     {
@@ -51,22 +48,15 @@ static class Program
         }
         try
         {
-            // Gilt nur für diesen Prozess und auch für die Hintergrund-Threads
-            Environment.SetEnvironmentVariable("PSExecutionPolicyPreference", "Bypass");
-            using (Runspace runspace = RunspaceFactory.CreateRunspace())
+            string sourceFolder = null, settingsPath = null;
+            for (int i = 0; i < args.Length; i += 2)
             {
-                runspace.ApartmentState = ApartmentState.STA;
-                runspace.ThreadOptions = PSThreadOptions.UseCurrentThread;
-                runspace.Open();
-                Runspace.DefaultRunspace = runspace;
-                using (PowerShell shell = PowerShell.Create())
-                {
-                    shell.Runspace = runspace;
-                    shell.AddCommand(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PhotoImport.ps1"));
-                    for (int i = 0; i + 1 < args.Length; i += 2) shell.AddParameter(args[i].TrimStart('-'), args[i + 1]);
-                    shell.Invoke();
-                }
+                string name = args[i].ToLowerInvariant(), value = i + 1 < args.Length ? args[i + 1] : null;
+                if (name == "-sourcefolder" && value != null) sourceFolder = value;
+                else if (name == "-settingspath" && value != null) settingsPath = value;
+                else throw new ArgumentException("Unbekannte Angabe: " + args[i]);
             }
+            new ImportWindow(sourceFolder, settingsPath).Run();
             return 0;
         }
         catch (Exception error)

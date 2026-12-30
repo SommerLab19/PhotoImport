@@ -1,7 +1,9 @@
 ﻿# Testet den Gerätezugriff gegen ein simuliertes Android-Handy und iPhone (SimulatedPhone.cs).
 $ErrorActionPreference = 'Stop'
-Add-Type -Path (Join-Path $PSScriptRoot '..\PhotoImport.Native.cs'), (Join-Path $PSScriptRoot 'SimulatedPhone.cs')
-Import-Module (Join-Path $PSScriptRoot '..\PhotoImport.Core.psm1') -Force
+# Aus den Quellen übersetzt, weil das simulierte Handy an die Stelle der Windows-Schnittstelle tritt.
+$references = if ($PSVersionTable.PSVersion.Major -lt 6) { @{ ReferencedAssemblies = 'System.Core', 'System.Xml', 'System.Runtime.Serialization' } } else { @{} }
+Add-Type -Path (Join-Path $PSScriptRoot '..\PhotoImport.Core.cs'), (Join-Path $PSScriptRoot '..\PhotoImport.Native.cs'), (Join-Path $PSScriptRoot 'SimulatedPhone.cs') @references
+. (Join-Path $PSScriptRoot 'Programm.ps1')
 $sim = [PhotoImport.SimulatedPhone]
 $sim::Use()
 $script:failed = 0
@@ -60,7 +62,7 @@ try {
     $found = @(Find-ImportEntry -SourcePath $usb -TargetFolder $target -StartDate '2026-12-01' -Exact -State $state)
     Assert-Equal 'IMG_20261213_120000_ohne-datum.jpg leer-ohne-datum.png PXL_1.jpg Screen.png SD.jpg VID_2.mp4' (($found.Name | Sort-Object) -join ' ') 'Vorschau findet nur Fotos und Videos im Zeitraum'
     Assert-Equal ([datetime]'2026-12-13 12:00') ($found | Where-Object Name -like 'IMG_*').Date 'Fehlendes Datum aus dem Namen'
-    Assert-Equal 'True True' "$([bool](Get-EntryView ($found | Where-Object Name -eq 'VID_2.mp4') "$root\ansicht" @{ BytesDone = [long]0 })) $($null -eq (Get-EntryThumbnail ($found | Where-Object Name -eq 'VID_2.mp4')))" 'Große Ansicht geht, Video ohne Vorschaubild stört nicht'
+    Assert-Equal 'True True' "$([bool](Get-EntryView ($found | Where-Object Name -eq 'VID_2.mp4') "$root\ansicht" (New-Object PhotoImport.CopyProgress))) $($null -eq (Get-EntryThumbnail ($found | Where-Object Name -eq 'VID_2.mp4')))" 'Große Ansicht geht, Video ohne Vorschaubild stört nicht'
     $found[0].Source.Dispose()
 
     # Kabel ziehen, während das Video kopiert wird
@@ -75,7 +77,7 @@ try {
     Assert-Equal 'True' ($copies[(Get-FileHash "$store\DCIM\Camera\VID_2.mp4").Hash] -and $copies[(Get-FileHash "$store\DCIM\Camera\PXL_1.jpg").Hash]) 'Kopien sind identisch'
     Assert-Equal '0/6/1/0' (Summary (Import)) 'Dritter Import: nichts Neues'
     $sim::BrokenFolder = 'Camera'
-    Assert-Equal 'True' ((Import).Messages -join '' -like '*Camera*nicht vollständig*') 'Abgebrochener Ordner wird gemeldet'
+    Assert-Equal 'True' ((Import).Messages.ToArray() -join '' -like '*Camera*nicht vollständig*') 'Abgebrochener Ordner wird gemeldet'
     $sim::BrokenFolder = $null
     Assert-Equal $before ((Get-ChildItem "$root\Android" -Recurse -File | Get-FileHash).Hash -join '') 'Handy unverändert'
     Assert-Equal 0 $sim::Open 'Alle Verbindungen geschlossen'
@@ -91,6 +93,13 @@ try {
     $s = Import '2026-12-05'
     Assert-Equal '2/0/0/0 1 1 1' "$(Summary $s) $($s.SkippedFolders) $($s.Unreadable) $($s.LiveSkipped)" 'iPhone: Monatsordner, unlesbare Datei und Live-Video'
     Assert-Equal '2026-12-12_10-00-00_IMG_0002.HEIC 2026-12-13_10-00-00_IMG_0003.JPG' (Imported) 'iPhone: richtige Dateien'
+
+    # Gerät ohne Datum, mit verbotenen Zeichen im Namen und abgebrochener Auflistung
+    $state = New-ImportState
+    $item = New-Object 'Collections.Generic.List[PhotoImport.MediaEntry]'
+    [PhotoImport.Importer]::ListItems((New-Object PhotoImport.BrokenSource), 'DEVICE', '', [datetime]::MinValue, [datetime]::MaxValue, $state, $item, 0)
+    Assert-Equal "a_b__20261205_183010.jpg $([datetime]'2026-12-05 18:30:10')" "$($item[0].Name) $($item[0].Date)" 'Name für Windows bereinigt, Datum aus dem Namen'
+    Assert-Equal 'True' ($state.Messages.ToArray()[0] -like 'ACHTUNG*nicht vollständig*') 'Unvollständige Auflistung wird gemeldet'
 }
 finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 
