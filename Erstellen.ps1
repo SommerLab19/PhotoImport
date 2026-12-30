@@ -1,7 +1,7 @@
 ﻿# Baut PhotoImport.exe neu. Nötig nach Änderungen an einer .cs-Datei (die Tests melden, wenn es fehlt).
 # -Zip: zusätzlich das Paket zum Weitergeben in dist\ packen. Vorher hier die Version erhöhen.
 param([switch]$Zip)
-$version = '1.0.0'
+$version = '1.0.1'
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'PhotoImport.Core.psm1') -Force
 $gac = "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL"
@@ -10,7 +10,7 @@ $dlls = foreach ($name in 'System.Management.Automation', 'PresentationFramework
 }
 $dlls += (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_64\PresentationCore" -Recurse -Filter PresentationCore.dll | Select-Object -First 1).FullName
 $stamp = Join-Path ([IO.Path]::GetTempPath()) "PhotoImport-Stand-$PID.cs"
-Set-Content -LiteralPath $stamp -Encoding UTF8 "[assembly: System.Reflection.AssemblyTitle(`"PhotoImport by Cosmo`")] [assembly: System.Reflection.AssemblyProduct(`"PhotoImport by Cosmo`")] [assembly: System.Reflection.AssemblyCopyright(`"© 2026 msommer19, MIT-Lizenz`")] [assembly: System.Reflection.AssemblyFileVersion(`"$version`")] [assembly: System.Reflection.AssemblyVersion(`"$version`")] [assembly: System.Reflection.AssemblyInformationalVersion(`"$(Get-SourceStamp $PSScriptRoot)`")]"
+Set-Content -LiteralPath $stamp -Encoding UTF8 "[assembly: System.Reflection.AssemblyTitle(`"PhotoImport by Cosmo`")] [assembly: System.Reflection.AssemblyProduct(`"PhotoImport by Cosmo`")] [assembly: System.Reflection.AssemblyCopyright(`"© 2026 SommerLab19, MIT-Lizenz`")] [assembly: System.Reflection.AssemblyFileVersion(`"$version`")] [assembly: System.Reflection.AssemblyVersion(`"$version`")] [assembly: System.Reflection.AssemblyInformationalVersion(`"$(Get-SourceStamp $PSScriptRoot)`")]"
 try {
     $sources = 'PhotoImport.Start.cs', 'PhotoImport.Ui.cs', 'PhotoImport.Native.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ `

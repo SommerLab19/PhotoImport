@@ -1,5 +1,11 @@
 ﻿# Änderungen
 
+## 1.0.1
+
+- Neuer Name des Herausgebers: SommerLab19 (vorher msommer19)
+- README erklärt, warum es PhotoImport gibt
+- Am Programm selbst ändert sich nichts
+
 ## 1.0.0
 
 Erste öffentliche Version von PhotoImport by Cosmo für Windows 10 und 11 (64 Bit), Oberfläche auf Deutsch.
