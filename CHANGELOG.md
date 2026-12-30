@@ -6,9 +6,14 @@
 - Oberfläche komplett auf Englisch, umschaltbar oben rechts. Ohne eigene Wahl gilt die Sprache von Windows.
 - Cosmo lässt sich beruhigen oder ausschalten, seine Hinweise bleiben sichtbar
 - Der Knopf „Alles importieren“ nennt jetzt den Zeitraum, zum Beispiel „Alles ab 01.12.2026 importieren“
+- Rückfrage, bevor eine geänderte Einstellung oder der Sprachwechsel eine geladene Vorschau verwirft. Die Änderung lässt sich dabei zurücknehmen.
+- Cosmo weist darauf hin, wenn im Zielordner schon die andere Fassung (Original oder bearbeitet) eines Fotos liegt
+- Behoben: Wer nach „… ausgewählte importieren“ sofort eine Einstellung änderte, konnte versehentlich alles importieren
+- Behoben: Nach einem Fehler am Zielordner luden keine Vorschaubilder mehr, und die große Ansicht ging nicht auf
+- Behoben: Beim Gerätewechsel mit den Pfeiltasten blieb die Vorschau des anderen Geräts stehen
 - Englische Anleitung in `README.en.md`
 
-*English: choose which version of edited photos to copy, complete English interface, calmer or no Cosmo, and the import button now names the chosen period.*
+*English: choose which version of edited photos to copy, complete English interface, calmer or no Cosmo, the import button names the chosen period, a question before a loaded preview is discarded, and a hint if the destination already has the other version of a photo.*
 
 ## 1.1.0
 

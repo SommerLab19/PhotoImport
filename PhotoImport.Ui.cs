@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -48,6 +49,45 @@ namespace PhotoImport
 
         // Fester Name, unter dem Windows die Fenster in der Taskleiste zusammenfasst.
         public static void SetAppId() { SetCurrentProcessExplicitAppUserModelID("PhotoImport"); }
+    }
+
+    // Rückfrage in den Farben des Designs und in der Sprache des Programms.
+    public static class Question
+    {
+        // Liefert true für yes. Esc, Alt+F4 und die Eingabetaste bedeuten no.
+        public static bool Ask(Window owner, string title, string text, string yes, string no)
+        {
+            Button yesButton = new Button { Content = yes, Margin = new Thickness(0, 0, 8, 0) }, noButton = new Button { Content = no, IsDefault = true, IsCancel = true };
+            AutomationProperties.SetAutomationId(yesButton, "QuestionYes");
+            AutomationProperties.SetAutomationId(noButton, "QuestionNo");
+            StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+            buttons.Children.Add(yesButton);
+            buttons.Children.Add(noButton);
+            TextBlock body = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            AutomationProperties.SetAutomationId(body, "QuestionText");
+            StackPanel content = new StackPanel();
+            content.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold });
+            content.Children.Add(body);
+            content.Children.Add(buttons);
+            Border card = new Border { Child = content, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(22, 18, 22, 18) };
+            card.SetResourceReference(Border.BackgroundProperty, "Card");
+            card.SetResourceReference(Border.BorderBrushProperty, "Line");
+            Window window = new Window
+            {
+                Title = title, Content = card, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Width = 460, SizeToContent = SizeToContent.Height,
+                WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
+                FontFamily = owner.FontFamily, FontSize = owner.FontSize, UseLayoutRounding = true
+            };
+            window.Resources.MergedDictionaries.Add(owner.Resources);
+            window.SetResourceReference(Control.ForegroundProperty, "Ink");
+            TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
+            yesButton.Click += delegate { window.DialogResult = true; };
+            window.Loaded += delegate { noButton.Focus(); };
+            UIElement behind = (UIElement)owner.Content;
+            behind.Opacity = 0.45;
+            try { return window.ShowDialog() == true; }
+            finally { behind.Opacity = 1; }
+        }
     }
 
     public static class Pictures

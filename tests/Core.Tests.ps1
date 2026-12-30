@@ -117,6 +117,26 @@ try {
     $s = Import '2026-11-01' $false $true 'Both' $true
     Assert-Equal '3/3/0/0' (Summary $s) 'Häkchen später gesetzt: Live-Videos und Original kommen nach'
 
+    # Liegt die andere Fassung schon im Zielordner, wird sie gemeldet: auch ohne Protokoll, aber nicht mehr, wenn sie gelöscht ist.
+    function Others([string]$Edits) {
+        $state = New-ImportState
+        $found = @(Find-ImportEntry -SourcePath $phone -TargetFolder $target -StartDate '2026-12-01' -Exact -State $state -Edits $Edits)
+        "$(@($found | Where-Object OtherThere | ForEach-Object { $_.Group.Substring(6) + $(if ($_.Edited) { ' E' }) }) -join ',') $($state.EditThere) $($state.OriginalThere)"
+    }
+    Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
+    $null = Import '2026-12-01' $true $false 'EditedOnly' $true
+    Assert-Equal '100APPLE/IMG_0100 1 0' (Others 'OriginalOnly') 'Bearbeitete Fassung im Monatsordner erkannt, gleiche Nummer vom nächsten Tag nicht'
+    Assert-Equal ' 0 0' (Others 'Both') 'Kein Hinweis, wenn beide Fassungen gewünscht sind'
+    Remove-Item -LiteralPath "$target\PhotoImport-Protokoll.txt"
+    Assert-Equal '100APPLE/IMG_0100 1 0' (Others 'OriginalOnly') 'Bearbeitete Fassung ohne Protokoll erkannt'
+    Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
+    $null = Import '2026-12-01' $true $false 'OriginalOnly'
+    Assert-Equal '100APPLE/IMG_0100 E 0 1' (Others 'EditedOnly') 'Original im Zielordner erkannt'
+    Get-ChildItem -LiteralPath $target -Filter *.HEIC | Remove-Item
+    Assert-Equal ' 0 0' (Others 'EditedOnly') 'Gelöschtes Original wird nicht gemeldet'
+    Copy-Item "$a\IMG_0100.HEIC" $target
+    Assert-Equal '100APPLE/IMG_0100 E 0 1' (Others 'EditedOnly') 'Von Hand kopiertes Original erkannt'
+
     # Nur Originale. Eine Bearbeitung ohne Original auf dem Gerät bleibt, sonst fehlte das Bild ganz.
     Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
     Write-Photo "$a\IMG_E0150.JPG" '2026:12:10 11:00:00' $live                                      # Original fehlt

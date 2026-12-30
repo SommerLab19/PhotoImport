@@ -48,6 +48,8 @@ Deinstallieren: den Ordner löschen, dazu `%APPDATA%\PhotoImport` mit den Einste
    **Sammlung** ist der Ordner mit deinen bisherigen Fotos. Er wird nur für „Ab neuestem Foto“ gebraucht und dabei nur gelesen. Kopiert wird immer in den Zielordner. Ohne Sammlung wählst du das Datum einfach selbst.
 3. „Vorschau laden“, Unerwünschtes abwählen und importieren. Ein Klick auf eine Tagesüberschrift wählt den ganzen Tag ab oder an. Oder ohne Vorschau direkt „Alles ab … importieren“: Das kopiert nicht das ganze Handy, sondern nur den gewählten Zeitraum. Er steht auf dem Knopf.
 
+Änderst du bei geladener Vorschau etwas, das nicht mehr zu ihr passt (Gerät, Zielordner, Zeitraum, Videos, bearbeitete Fotos oder die Sprache), fragt das Programm nach, bevor es sie verwirft. „Vorschau behalten“ nimmt die Änderung zurück.
+
 **Mehrere Handys:** Nimm für jedes einen eigenen Zielordner. „Seit letztem Import“ richtet sich nach dem neuesten Foto im Zielordner, sonst könnten Fotos des anderen Handys übersehen werden. Aus demselben Grund passt „Ab neuestem Foto“ nur, wenn die Sammlung von einem einzigen Handy stammt.
 
 **Wichtig:** Lösche Fotos erst vom Handy, wenn du die Kopien am PC geprüft und zusätzlich gesichert hast. Achte unten im Protokoll auf rote Meldungen: Einzelne Dateien gibt ein Handy manchmal per USB nicht heraus, sie fehlen dann im Import.
@@ -74,7 +76,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 | Videos mitkopieren | an | normale Videos |
 | Zielordner nach dem Import öffnen | aus | zeigt den Ordner im Explorer, sobald ein Import fertig ist und neue Dateien gebracht hat |
 | Kurze Videos von Live Photos mitkopieren | aus | der kurze Clip zu einem Live Photo |
-| Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt. „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. |
+| Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt. „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. Liegt im Zielordner schon die jeweils andere Fassung, weist Cosmo in der Vorschau darauf hin, und die Bilder tragen den Vermerk „bearbeitet da“ oder „Original da“. |
 
 ## Verhalten
 
@@ -85,6 +87,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 - `PhotoImport-Protokoll.txt` im Zielordner merkt sich, was schon importiert wurde. Am PC gelöschte Fotos kommen deshalb nicht wieder. Protokoll löschen = alles neu prüfen. Die Datei heißt in beiden Sprachen gleich.
 - Hat die Sammlung Jahresordner (`2026`), zählt der neueste davon, in dem Fotos liegen, samt Unterordnern. Andere Ordner daneben bleiben außen vor. Bilder ohne Aufnahmedatum (etwa aus WhatsApp) zählen nicht. Die Sammlung wird nur gelesen.
 - Der Tag des neuesten Fotos wird mit durchsucht. Was davon schon in der Sammlung liegt, erkennt das Programm nicht, nur was im Zielordner ist.
+- Ob die andere Fassung eines Fotos schon da ist, erkennt das Programm an der Nummer im Dateinamen und am Tag. Es sieht dafür im Zielordner und in seinen Monatsordnern nach, nicht in anderen Unterordnern.
 - Ein Video zählt als Live-Photo-Video, wenn es ein Foto mit gleicher Nummer gibt, das höchstens 10 Sekunden entfernt aufgenommen wurde.
 - Beim ersten Öffnen eines Monatsordners braucht das iPhone etwa 50 ms je Datei, danach geht es fast sofort. Ordner außerhalb des Zeitraums werden übersprungen.
 - Fürs Enddatum zählt der ganze letzte Tag. Ist es leer, gilt „bis heute“.

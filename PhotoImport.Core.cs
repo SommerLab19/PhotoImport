@@ -285,6 +285,7 @@ namespace PhotoImport
         public long Size;
         public DateTime? Date, First;                       // spätestes und frühestes Datum der Quelle
         public bool Edited;
+        public bool OtherThere;                             // die andere Fassung (Original oder Bearbeitung) liegt schon im Zielordner
     }
 
     // Was von bearbeiteten Fotos und Videos mitkommt: beide Fassungen, nur die bearbeitete oder nur das Original
@@ -307,6 +308,7 @@ namespace PhotoImport
         public volatile string Status = "", Error;
         public long BytesTotal;
         public int Found, Total, Position, Imported, AlreadyThere, TooOld, TooNew, SkippedFolders, Failed, LiveSkipped, OriginalsSkipped, EditsSkipped, Unreadable;
+        public int EditThere, OriginalThere;        // neue Dateien, deren Bearbeitung oder Original schon im Zielordner liegt
         public readonly ConcurrentQueue<int> Handled = new ConcurrentQueue<int>();       // Ids fertiger Dateien
         public readonly ConcurrentQueue<string> Messages = new ConcurrentQueue<string>();
     }
@@ -354,6 +356,54 @@ namespace PhotoImport
             DateTime limit = DateTime.Now.AddDays(1);       // falsch gestellte Kamera-Uhren nicht beachten
             return new ImportLog(folder).lines.Values.Where(l => l.Target.Length > 0 && l.Date <= limit).Select(l => (DateTime?)l.Date).Max();
         }
+    }
+
+    // Welche Originale (IMG_1234) und Bearbeitungen (IMG_E1234) liegen schon im Zielordner? Entscheidend sind die Dateien
+    // selbst: Das Protokoll kennt auch gelöschte und fehlt bei Fotos, die anders hierher kamen.
+    public class TargetVersions
+    {
+        readonly Dictionary<string, List<DateTime>> files = new Dictionary<string, List<DateTime>>();
+
+        public TargetVersions(string folder)
+        {
+            try
+            {
+                DirectoryInfo target = new DirectoryInfo(folder);
+                if (!target.Exists) return;
+                Add(target);
+                // Nur die eigenen Monatsordner. Fremde Unterordner könnten riesig sein.
+                foreach (DirectoryInfo month in target.GetDirectories("????-??")) if (Regex.IsMatch(month.Name, @"^\d{4}-\d{2}$")) Add(month);
+            }
+            catch (IOException) { }                     // nur ein Hinweis, die Suche soll daran nicht scheitern
+            catch (UnauthorizedAccessException) { }
+        }
+
+        void Add(DirectoryInfo folder)
+        {
+            foreach (FileInfo file in folder.EnumerateFiles("*IMG_*"))
+            {
+                Match name = Regex.Match(Path.GetFileNameWithoutExtension(file.Name), @"^(?:(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_)?IMG_(E?)(\d+)(?:_\d+)?$", RegexOptions.IgnoreCase);
+                bool video = Formats.IsVideo(file.Name);
+                if (!name.Success || !video && !Formats.IsPhoto(file.Name)) continue;
+                string key = Key(name.Groups[3].Value, name.Groups[2].Length > 0, video);
+                List<DateTime> dates;
+                if (!files.TryGetValue(key, out dates)) files[key] = dates = new List<DateTime>();
+                dates.Add(CaptureDate.Parse(name.Groups[1].Value, "yyyy-MM-dd_HH-mm-ss") ?? file.LastWriteTime);
+            }
+        }
+
+        static string Key(string number, bool edited, bool video) { return number + (edited ? "E" : "") + (video ? "V" : ""); }
+
+        // Die Nummern wiederholen sich nach 9999 Fotos, deshalb muss auch der Tag ungefähr passen.
+        public bool HasOther(MediaEntry entry)
+        {
+            Match name = Regex.Match(Path.GetFileNameWithoutExtension(entry.Name), @"^IMG_E?(\d+)$", RegexOptions.IgnoreCase);
+            List<DateTime> dates;
+            return name.Success && files.TryGetValue(Key(name.Groups[1].Value, !entry.Edited, entry.Kind != "Foto"), out dates)
+                && dates.Any(d => Near(d, entry.Date) || Near(d, entry.First));
+        }
+
+        static bool Near(DateTime a, DateTime? b) { return b != null && Math.Abs((a - b.Value).TotalDays) < 1; }
     }
 
     public static class Importer
@@ -500,6 +550,16 @@ namespace PhotoImport
                 }
                 foreach (MediaEntry entry in Select(recent, all, search, state))
                     if (there.Contains(entry)) state.AlreadyThere++; else todo.Add(entry);
+                // Wer beide Fassungen will, braucht den Hinweis nicht.
+                if (search.Edits != Edits.Both && todo.Count > 0)
+                {
+                    TargetVersions versions = new TargetVersions(search.TargetFolder);
+                    foreach (MediaEntry entry in todo.Where(versions.HasOther))
+                    {
+                        entry.OtherThere = true;
+                        if (entry.Edited) state.OriginalThere++; else state.EditThere++;
+                    }
+                }
                 return todo = todo.OrderBy(e => e.Date).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             }
             catch { todo.Clear(); throw; }

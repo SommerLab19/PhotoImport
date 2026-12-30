@@ -48,6 +48,8 @@ To uninstall, delete the folder and `%APPDATA%\PhotoImport`, which holds the set
    The **collection** is the folder with your existing photos. It is only needed for "From newest photo" and is only read. Files are always copied to the destination. Without a collection, simply pick the date yourself.
 3. Click "Load preview", deselect what you don't want and import. A click on a day heading deselects or selects the whole day. Or skip the preview and use "Import everything since …": this does not copy the whole phone, only the period you chose. The button names it.
 
+If you change something that no longer matches a loaded preview (device, destination, period, videos, edited photos or the language), the program asks before discarding it. "Keep the preview" undoes the change.
+
 **Several phones:** Use a separate destination folder for each one. "Since last import" goes by the newest photo in the destination, so photos from the other phone could be missed. For the same reason, "From newest photo" only fits if the collection comes from a single phone.
 
 **Important:** Only delete photos from the phone once you have checked the copies on your PC and backed them up as well. Watch for red messages in the log at the bottom: sometimes a phone does not hand over individual files via USB, and they are then missing from the import.
@@ -72,7 +74,7 @@ The program remembers all settings except the end date in `%APPDATA%\PhotoImport
 | Include videos | on | normal videos |
 | Open destination after import | off | shows the folder in Explorer once an import has finished and brought new files |
 | Include short videos of Live Photos | off | the short clip that belongs to a Live Photo |
-| Edited photos | Original and edited version | "Edited version only" leaves out the original (`IMG_1234`) if `IMG_E1234` exists. "Original only" leaves out the edited version instead. If only one of the two exists, it is always copied. This also applies to videos. |
+| Edited photos | Original and edited version | "Edited version only" leaves out the original (`IMG_1234`) if `IMG_E1234` exists. "Original only" leaves out the edited version instead. If only one of the two exists, it is always copied. This also applies to videos. If the destination already has the other version, Cosmo points it out in the preview, and the pictures are marked "edited here" or "original here". |
 
 ## Behaviour
 
@@ -83,6 +85,7 @@ The program remembers all settings except the end date in `%APPDATA%\PhotoImport
 - `PhotoImport-Protokoll.txt` in the destination remembers what has already been imported ("Protokoll" is German for log, the name is the same in both languages). Photos you deleted on the PC therefore do not come back. Delete the file to check everything again.
 - If the collection has year folders (`2026`), the newest one containing photos counts, including its subfolders. Other folders next to them are ignored, and so are pictures without a capture date (from WhatsApp, for example).
 - The day of the newest photo is searched as well. The program does not notice which of those photos are already in the collection, only what is in the destination.
+- The program recognizes the other version of a photo by the number in the file name and the day. It looks in the destination and its monthly folders, not in other subfolders.
 - A video counts as a Live Photo video if there is a photo with the same number taken no more than 10 seconds apart.
 - The first time a monthly folder is opened, the iPhone needs about 50 ms per file, after that it is almost instant. Folders outside the period are skipped.
 - The whole last day counts for the end date. If it is empty, everything up to today is included.

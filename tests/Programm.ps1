@@ -18,8 +18,8 @@ function New-Search {
     $search
 }
 function Find-ImportEntry {
-    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [switch]$Exact, $State)
-    try { [PhotoImport.Importer]::Find((New-Search $SourcePath $TargetFolder $StartDate $EndDate), $Exact, $State) }
+    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [switch]$Exact, $State, [string]$Edits = 'Both')
+    try { [PhotoImport.Importer]::Find((New-Search $SourcePath $TargetFolder $StartDate $EndDate -Edits $Edits), $Exact, $State) }
     catch { throw $_.Exception.GetBaseException().Message }
 }
 function Import-Entry([object[]]$Entries, [string]$TargetFolder, [datetime]$StartDate, [bool]$MonthFolders, $State) {

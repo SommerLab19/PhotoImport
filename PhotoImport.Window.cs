@@ -87,10 +87,24 @@ namespace PhotoImport
         DateTime? copyStartedAt;
         string lastFailure = "";
 
+        // Angaben, die das Suchergebnis bestimmen. Ändern sie sich, passt eine geladene Vorschau nicht mehr.
+        class Inputs
+        {
+            public string Device, Target; public DateTime? Start, End; public bool Videos, Live; public int Edits;
+
+            public bool Same(Inputs other)
+            {
+                return Device == other.Device && Start == other.Start && End == other.End && Videos == other.Videos && Live == other.Live && Edits == other.Edits
+                    && string.Equals(CleanPath(Target).TrimEnd('\\'), CleanPath(other.Target).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        Inputs previewInputs;           // gehören zur geladenen Vorschau
+        bool asking, checkQueued;
+
         // Geräte
         readonly DispatcherTimer deviceTimer, readyTimer, hintTimer;
         List<PhoneDevice> devices = new List<PhoneDevice>();
-        int previewDevice;
+        bool fillingDevices;
         bool applePlugged;
         // Ein eigener Thread für die Frage, ob das Gerät entsperrt ist: Die Antwort kann dauern.
         class Probe { public Worker.Job Job; public string Path; public DateTime Since; public bool Ready; }
@@ -234,9 +248,14 @@ namespace PhotoImport
         void Connect()
         {
             window.Dispatcher.UnhandledException += OnFailure;
-            Find<Button>("RefreshButton").Click += delegate { WhenFree(delegate { UpdateDevices(false); }); };
-            previewButton.Click += delegate { WhenFree(StartPreview); };
-            startButton.Click += delegate { WhenFree(StartImport); };
+            Find<Button>("RefreshButton").Click += delegate { if (DiscardPreview(false)) WhenFree(delegate { UpdateDevices(false); }); };
+            previewButton.Click += delegate { if (ResolveInputs()) WhenFree(StartPreview); };
+            startButton.Click += delegate
+            {
+                // Was auf dem Knopf stand, gilt: Aus einer Auswahl darf nie „alles“ werden, auch wenn die Vorschau inzwischen weg ist.
+                bool selection = hasPreview;
+                if (ResolveInputs() && hasPreview == selection) WhenFree(delegate { StartImport(selection); });
+            };
             cancelButton.Click += delegate { state.Cancel = true; cancelButton.IsEnabled = false; };
             allButton.Click += delegate { grid.SetAll(true); };
             noneButton.Click += delegate { grid.SetAll(false); };
@@ -246,23 +265,25 @@ namespace PhotoImport
             cosmoBox.SelectionChanged += delegate { ArrangeStage(); SaveOptions(); };
             // Erst wenn die Auswahlliste zugeklappt ist
             languageBox.SelectionChanged += delegate { window.Dispatcher.BeginInvoke(new Action(ChangeLanguage)); };
+            languageBox.DropDownClosed += delegate { window.Dispatcher.BeginInvoke(new Action(ChangeLanguage)); };
 
             // Diese Angaben ändern das Suchergebnis, eine geladene Vorschau passt dann nicht mehr.
-            targetBox.TextChanged += delegate { hintTimer.Stop(); hintTimer.Start(); ResetPreview(); };
-            dateBox.SelectedDateChanged += delegate { ResetPreview(); UpdateButtons(); };
-            endBox.SelectedDateChanged += delegate { ResetPreview(); UpdateButtons(); };
-            editsBox.SelectionChanged += delegate { ResetPreview(); };
+            // Beim Tippen des Zielordners erst nachfragen, wenn das Feld verlassen wird.
+            targetBox.TextChanged += delegate { hintTimer.Stop(); hintTimer.Start(); if (!targetBox.IsFocused) CheckInputs(); };
+            targetBox.LostFocus += delegate { CheckInputs(); };
+            targetBox.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) CheckInputs(); };
+            dateBox.SelectedDateChanged += delegate { CheckInputs(); UpdateButtons(); };
+            endBox.SelectedDateChanged += delegate { CheckInputs(); UpdateButtons(); };
+            editsBox.SelectionChanged += delegate { CheckInputs(); };
+            foreach (ComboBox list in Lists) list.DropDownClosed += delegate { CheckInputs(); };
             foreach (CheckBox box in new[] { videoBox, liveBox })
             {
-                box.Checked += delegate { ResetPreview(); };
-                box.Unchecked += delegate { ResetPreview(); };
+                box.Checked += delegate { CheckInputs(); };
+                box.Unchecked += delegate { CheckInputs(); };
             }
-            deviceBox.DropDownOpened += delegate { previewDevice = deviceBox.SelectedIndex; };
-            deviceBox.DropDownClosed += delegate
-            {
-                if (previewDevice != deviceBox.SelectedIndex) ResetPreview();
-                if (!hasPreview && devices.Count > 0) StartReadyCheck(readyReason);
-            };
+            // Auch die Pfeiltasten wechseln das Gerät, ohne dass die Liste aufklappt.
+            deviceBox.SelectionChanged += delegate { OnDeviceChosen(); };
+            deviceBox.DropDownClosed += delegate { OnDeviceChosen(); };
             Find<Button>("SinceButton").Click += delegate { UseLastImport(); };
             Find<Button>("NewestButton").Click += delegate { UseNewestPhoto(); };
             Find<Button>("ArchiveButton").Click += delegate { SelectArchive(); };
@@ -345,10 +366,12 @@ namespace PhotoImport
 
         static Visibility Shown(bool visible) { return visible ? Visibility.Visible : Visibility.Collapsed; }
 
-        static string FolderText(TextBox box)
+        static string FolderText(TextBox box) { return CleanPath(box.Text); }
+
+        static string CleanPath(string path)
         {
             // "Als Pfad kopieren" im Explorer liefert Anführungszeichen mit. Unerlaubte Zeichen: wie leer behandeln.
-            string text = box.Text.Trim().Trim('"').Trim();
+            string text = path.Trim().Trim('"').Trim();
             return text.IndexOfAny(Path.GetInvalidPathChars()) >= 0 ? "" : text;
         }
 
@@ -401,11 +424,86 @@ namespace PhotoImport
             UpdateButtons();
         }
 
-        void ResetPreview()
+        Inputs CurrentInputs()
         {
-            if (!hasPreview) return;
-            ClearPreview();
-            stage.SetScene("attentive", "idle", T("Einstellung geändert. Lade die Vorschau einfach neu.", "Setting changed. Just load the preview again."));
+            return new Inputs
+            {
+                Device = Selected == null ? null : Selected.Path, Target = targetBox.Text, Start = dateBox.SelectedDate, End = endBox.SelectedDate,
+                Videos = videoBox.IsChecked == true, Live = liveBox.IsChecked == true, Edits = editsBox.SelectedIndex
+            };
+        }
+
+        // Fragt nach, bevor eine geladene Vorschau verschwindet. Liefert false, wenn sie bleiben soll.
+        bool DiscardPreview(bool language)
+        {
+            if (hasPreview && grid.Count > 0)
+            {
+                int left = grid.Count - grid.CheckedCount;
+                string text = (language ? T("Für die andere Sprache öffnet sich das Fenster neu.", "The window reopens in the other language.")
+                        : T("Danach passt die geladene Vorschau nicht mehr.", "The loaded preview will no longer match."))
+                    + " " + (grid.Count == 1 ? T("Das geladene Bild verschwindet", "The loaded picture disappears") : T("Die " + grid.Count + " geladenen Bilder verschwinden", "The " + grid.Count + " loaded pictures disappear"))
+                    + T(", und du musst die Vorschau neu laden.", " and you have to load the preview again.")
+                    + (left > 0 ? T(" Auch deine Auswahl geht verloren (" + left + " abgewählt).", " Your selection is lost as well (" + left + " deselected).") : "");
+                asking = true;
+                try
+                {
+                    // Während der Frage kann das Gerät abgesteckt werden. Dann ist die Vorschau ohnehin weg.
+                    if (!Question.Ask(window, T("Vorschau verwerfen?", "Discard the preview?"), text, T("Verwerfen", "Discard"), T("Vorschau behalten", "Keep the preview")) && hasPreview) return false;
+                }
+                finally
+                {
+                    asking = false;
+                    // Was während der Frage noch dazukam, danach prüfen.
+                    window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ChangeLanguage));
+                    window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(CheckInputs));
+                }
+            }
+            if (hasPreview) ClearPreview();
+            return true;
+        }
+
+        ComboBox[] Lists { get { return new[] { themeBox, cosmoBox, languageBox, deviceBox, editsBox }; } }
+
+        // Nach einer Änderung: kurz warten, bis Kalender oder Auswahlliste zu sind.
+        void CheckInputs()
+        {
+            if (!hasPreview || asking || checkQueued) return;
+            checkQueued = true;
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(delegate
+            {
+                checkQueued = false;
+                if (!Lists.Any(l => l.IsDropDownOpen)) ResolveInputs();
+            }));
+        }
+
+        // Passen die Angaben noch zur Vorschau? Sonst nachfragen und je nach Antwort die Vorschau verwerfen oder die Angaben zurücknehmen.
+        bool ResolveInputs()
+        {
+            if (asking) return false;
+            Inputs now = CurrentInputs(), before = previewInputs;
+            if (!hasPreview || closing || now.Same(before)) return true;
+            if (DiscardPreview(false))
+            {
+                if (devices.Count == 0) return true;        // inzwischen abgesteckt, Cosmo hat sich schon gemeldet
+                stage.SetScene("attentive", "idle", T("Einstellung geändert. Lade die Vorschau einfach neu.", "Setting changed. Just load the preview again."));
+                if (now.Device != before.Device) StartReadyCheck(readyReason);
+                return true;
+            }
+            targetBox.Text = before.Target;
+            dateBox.SelectedDate = before.Start;
+            endBox.SelectedDate = before.End;
+            videoBox.IsChecked = before.Videos;
+            liveBox.IsChecked = before.Live;
+            editsBox.SelectedIndex = before.Edits;
+            deviceBox.SelectedIndex = devices.FindIndex(d => d.Path == before.Device);
+            return false;
+        }
+
+        void OnDeviceChosen()
+        {
+            if (fillingDevices) return;
+            CheckInputs();
+            if (!hasPreview && Selected != null && !deviceBox.IsDropDownOpen) StartReadyCheck(readyReason);
         }
 
         static string KindName(MediaEntry entry) { return entry.Kind == "Foto" ? T("Foto", "Photo") : entry.Kind == "Live-Video" ? T("Live-Video", "Live video") : "Video"; }
@@ -415,8 +513,9 @@ namespace PhotoImport
             hasPreview = true;
             grid.SetTiles(entries.Select(e => new Tile
             {
-                Id = e.Id, Date = e.Date, Name = e.Name, IsVideo = e.Kind != "Foto", Badge = e.Kind != "Foto" ? KindName(e) : e.Edited ? T("bearbeitet", "edited") : "",
+                Id = e.Id, Date = e.Date, Name = e.Name, IsVideo = e.Kind != "Foto", Badge = e.OtherThere ? (e.Edited ? T("Original da", "original here") : T("bearbeitet da", "edited here")) : e.Kind != "Foto" ? KindName(e) : e.Edited ? T("bearbeitet", "edited") : "",
                 Tip = e.Name + "\n" + KindName(e) + (e.Edited ? T(", bearbeitet", ", edited") : "") + ", " + Math.Round(e.Size / MB, 1).ToString(invariant) + " MB"
+                    + (!e.OtherThere ? "" : "\n" + (e.Edited ? T("Im Zielordner liegt schon das Original", "The original is already in the destination") : T("Im Zielordner liegt schon die bearbeitete Fassung", "The edited version is already in the destination")))
             }).ToArray());
         }
 
@@ -437,9 +536,11 @@ namespace PhotoImport
             string added = paths.FirstOrDefault(p => !before.Contains(p));
             bool stillThere = selected != null && paths.Contains(selected), keepPreview = auto && hasPreview && stillThere;
             string choice = auto && added != null && !keepPreview ? added : stillThere ? selected : paths.FirstOrDefault();
+            fillingDevices = true;
             deviceBox.Items.Clear();
             foreach (PhoneDevice device in devices) deviceBox.Items.Add(device.Name);
             deviceBox.SelectedIndex = paths.IndexOf(choice);
+            fillingDevices = false;
             if (keepPreview) { UpdateButtons(); return; }
 
             ClearPreview();
@@ -719,6 +820,7 @@ namespace PhotoImport
         // Prüft die Eingaben, merkt sie sich und liefert die Suchangaben (null bei Fehler).
         Search GetSearch()
         {
+            if (Selected == null) return null;      // gerade abgesteckt
             string target = FolderText(targetBox);
             if (target.Length == 0 || !Path.IsPathRooted(target)) { Warn(T("Bitte einen vollständigen Zielordner angeben, z. B. E:\\Fotos.", "Please enter a complete destination folder, e.g. E:\\Photos.")); return null; }
             if (dateBox.SelectedDate == null) { Warn(T("Bitte ein gültiges Startdatum angeben.", "Please enter a valid start date.")); return null; }
@@ -736,12 +838,15 @@ namespace PhotoImport
             Search search = GetSearch();
             if (search == null) return;
             ClearPreview();
+            previewInputs = CurrentInputs();        // bis zum Ende der Suche sind die Angaben gesperrt
             try { if (Directory.Exists(viewFolder)) Directory.Delete(viewFolder, true); } catch (Exception) { }
             StartStep(Mode.Scan, delegate(StepState s) { session.Scan(search, s); });
         }
 
-        void StartImport()
+        void StartImport(bool selection)
         {
+            // Zwischen Klick und Start kann etwas vergehen, solange noch ein Bild lädt.
+            if (selection != hasPreview || hasPreview && !CurrentInputs().Same(previewInputs)) return;
             Search search = GetSearch();
             if (search == null) return;
             bool months = settings.MonthFolders;
@@ -780,12 +885,21 @@ namespace PhotoImport
             else stage.SetScene("focus", "tilt", T("Ich schaue mal, was es Neues gibt ...\n" + state.Found + " Dateien gesichtet", "Let me see what's new ...\n" + state.Found + " files spotted"));
         }
 
+        // Welche andere Fassung liegt schon im Zielordner? null = keine
+        static string OtherThere(ImportState s)
+        {
+            if (s.EditThere + s.OriginalThere == 0) return null;
+            return s.OriginalThere == 0 ? T("die bearbeitete Fassung", "the edited version") : s.EditThere == 0 ? T("das Original", "the original") : T("eine andere Fassung", "another version");
+        }
+
         void LogSkipped(ImportState s)
         {
             if (s.LiveSkipped > 0) Log(s.LiveSkipped + T(" kurze Videos von Live Photos ausgelassen", " short videos of Live Photos left out"));
             if (s.OriginalsSkipped > 0) Log(s.OriginalsSkipped + T(" Originale ausgelassen, weil es eine bearbeitete Fassung gibt", " originals left out because there is an edited version"));
             if (s.EditsSkipped > 0) Log(s.EditsSkipped + T(" bearbeitete Fassungen ausgelassen, weil es das Original gibt", " edited versions left out because the original exists"));
             if (s.SkippedFolders > 0) Log(s.SkippedFolders + T(" Monatsordner außerhalb des Zeitraums übersprungen", " monthly folders outside the period skipped"));
+            string there = OtherThere(s);
+            if (there != null) Log((s.EditThere + s.OriginalThere) + T(" neue Dateien, von denen im Zielordner schon ", " new files of which the destination already has ") + there + T(" liegt", ""));
             if (s.Unreadable > 0)
                 Log(T("ACHTUNG: " + s.Unreadable + " Dateien gibt das Gerät per USB nicht heraus, sie fehlen im Import. Was hilft, steht in der README.",
                     "WARNING: The device does not hand over " + s.Unreadable + " files via USB, they are missing from the import. See README.en.md for what helps."));
@@ -860,6 +974,8 @@ namespace PhotoImport
             else if (finished == Mode.Import) CompleteImport(s);
             UpdateButtons();
             if (next != null) { Action action = next; next = null; WhenFree(action); }
+            // Kam die Aktion nicht zustande, laden die Bilder weiter.
+            if (finished == Mode.Pictures && mode == Mode.Idle && s.Error == null && hasPreview && grid.Count > 0) StartPictures();
         }
 
         void CompleteScan(StepState s)
@@ -870,7 +986,14 @@ namespace PhotoImport
             Log(statusText.Text);
             if (s.Items.Count == 0) { stage.SetScene("happy", "idle", T("Nichts Neues, alles ist schon da!", "Nothing new, everything is already here!")); return; }
             ShowPreview(s.Items);
-            stage.SetScene("ready", "nod", s.Items.Count + T(" neue Dateien! Klick auf alles, was hierbleiben soll. Ein Doppelklick zeigt es groß.", " new files! Click everything you don't want to copy. Double-click for a large view."));
+            string there = OtherThere(s);
+            int count = s.EditThere + s.OriginalThere;
+            if (there != null)
+                stage.SetScene("thoughtful", "tilt", s.Items.Count == 1
+                    ? T("Eine neue Datei, aber im Zielordner liegt davon schon " + there + ". Brauchst du beide? Sonst wähl sie ab.", "One new file, but the destination already has " + there + " of it. Need both? If not, deselect it.")
+                    : T(s.Items.Count + " neue Dateien! Von " + (count == 1 ? "einer" : count.ToString()) + " liegt im Zielordner aber schon " + there + ". Brauchst du beide? Sonst wähl sie ab.",
+                        s.Items.Count + " new files! But the destination already has " + there + " of " + count + ". Need both? If not, deselect them."));
+            else stage.SetScene("ready", "nod", s.Items.Count + T(" neue Dateien! Klick auf alles, was hierbleiben soll. Ein Doppelklick zeigt es groß.", " new files! Click everything you don't want to copy. Double-click for a large view."));
             StartPictures();
         }
 
@@ -893,18 +1016,27 @@ namespace PhotoImport
             else stage.SetScene("happy", "idle", T("Nichts Neues, alles ist schon da!", "Nothing new, everything is already here!"));
             if (!hasPreview) return;
             grid.RemoveDone();
-            if (grid.Count > 0 && s.Error == null) StartPictures();
+            // Bei einem Fehler am Ziel (etwa zu wenig Platz) ist das Gerät noch in Ordnung.
+            if (grid.Count > 0 && (s.Error == null || s.Failed == 0)) StartPictures();
         }
 
         // ---------- Startdatum vorschlagen ----------
+
+        // Setzt den Zeitraum. Liefert false, wenn dafür eine Vorschau verschwände und sie bleiben soll.
+        bool SetStart(DateTime day)
+        {
+            if ((dateBox.SelectedDate != day || endBox.SelectedDate != null) && !DiscardPreview(false)) return false;
+            endBox.SelectedDate = null;
+            dateBox.SelectedDate = day;
+            return true;
+        }
 
         void UseLastImport()
         {
             string target = FolderText(targetBox);
             DateTime? last = target.Length > 0 && Path.IsPathRooted(target) ? ImportLog.LastImport(target) : null;
             if (last == null) { stage.SetScene("thoughtful", "tilt", T("In diesen Ordner habe ich noch nichts importiert.\nBitte wähle ein Startdatum.", "I haven't imported anything into this folder yet.\nPlease pick a start date.")); return; }
-            endBox.SelectedDate = null;
-            dateBox.SelectedDate = last.Value.Date;
+            if (!SetStart(last.Value.Date)) return;
             stage.SetScene("ready", "nod", T("Weiter ab " + Texts.DayAndMonth(last.Value) + ". Was von dem Tag schon da ist, lasse ich aus.", "Continuing from " + Texts.DayAndMonth(last.Value) + ". I'll skip what is already here from that day."));
         }
 
@@ -926,8 +1058,7 @@ namespace PhotoImport
             catch (Exception error) { Log(T("FEHLER beim Lesen der Sammlung: ", "ERROR while reading the collection: ") + error.Message); return; }
             finally { Mouse.OverrideCursor = null; }
             if (newest == null) { stage.SetScene("thoughtful", "tilt", T("In deiner Sammlung finde ich kein Foto mit Aufnahmedatum.\nBitte wähle ein Startdatum.", "I can't find a photo with a capture date in your collection.\nPlease pick a start date.")); return; }
-            endBox.SelectedDate = null;
-            dateBox.SelectedDate = newest.Date.Date;
+            if (!SetStart(newest.Date.Date)) return;
             SaveOptions();
             string root = Path.GetFullPath(archive);
             string name = newest.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? newest.Path.Substring(root.Length).TrimStart('\\') : newest.Path;
@@ -940,7 +1071,8 @@ namespace PhotoImport
         void ChangeLanguage()
         {
             string language = languages[languageBox.SelectedIndex];
-            if (closing || language == (Texts.English ? "en" : "de")) return;
+            if (closing || reopen || asking || languageBox.IsDropDownOpen || language == (Texts.English ? "en" : "de")) return;
+            if (!DiscardPreview(true)) { languageBox.SelectedIndex = Texts.English ? 1 : 0; return; }
             settings.Language = language;
             reopen = true;
             place = window.RestoreBounds;
