@@ -2,7 +2,7 @@
 
 Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy auf einen Windows-PC schnell und einfach: ab einem wählbaren Datum, mit Vorschau und sauber nach Aufnahmezeit benannt. Vom Handy wird nur gelesen, dort wird nichts geändert oder gelöscht. Alles bleibt auf deinem PC, das Programm überträgt nichts ins Internet.
 
-*Copies photos and videos from an iPhone or Android phone to a Windows PC via USB. The user interface is German only.*
+*English: PhotoImport copies photos and videos from an iPhone or Android phone to a Windows PC via USB. [Read this page in English](README.en.md).*
 
 ![PhotoImport im Design Hell mit geladener Vorschau](docs/hell.png)
 
@@ -16,7 +16,7 @@ Ich fand es immer nervig, Fotos vom Handy auf den PC zu importieren. Also habe i
 - Ein USB-Kabel. iTunes ist nicht nötig, Windows bringt alles Übrige mit.
 - Für die große Ansicht von HEIC-Fotos eventuell die „HEIF-Bilderweiterungen“ aus dem Microsoft Store. Der Import klappt auch ohne.
 
-Die Oberfläche gibt es nur auf Deutsch.
+Die Oberfläche gibt es auf Deutsch und Englisch. Beim ersten Start richtet sie sich nach der Sprache von Windows, umschalten lässt sie sich oben rechts.
 
 ## Installation
 
@@ -46,7 +46,7 @@ Deinstallieren: den Ordner löschen, dazu `%APPDATA%\PhotoImport` mit den Einste
    - „Ab neuestem Foto“: Aufnahmetag des neuesten Fotos in deiner Sammlung, egal wie es dorthin kam.
 
    **Sammlung** ist der Ordner mit deinen bisherigen Fotos. Er wird nur für „Ab neuestem Foto“ gebraucht und dabei nur gelesen. Kopiert wird immer in den Zielordner. Ohne Sammlung wählst du das Datum einfach selbst.
-3. „Vorschau laden“, Unerwünschtes abwählen und importieren. Ein Klick auf eine Tagesüberschrift wählt den ganzen Tag ab oder an. Oder direkt „Alles importieren“.
+3. „Vorschau laden“, Unerwünschtes abwählen und importieren. Ein Klick auf eine Tagesüberschrift wählt den ganzen Tag ab oder an. Oder ohne Vorschau direkt „Alles ab … importieren“: Das kopiert nicht das ganze Handy, sondern nur den gewählten Zeitraum. Er steht auf dem Knopf.
 
 **Mehrere Handys:** Nimm für jedes einen eigenen Zielordner. „Seit letztem Import“ richtet sich nach dem neuesten Foto im Zielordner, sonst könnten Fotos des anderen Handys übersehen werden. Aus demselben Grund passt „Ab neuestem Foto“ nur, wenn die Sammlung von einem einzigen Handy stammt.
 
@@ -56,7 +56,11 @@ Große Ansicht: Doppelklick, Lupe oder Eingabetaste auf einem Bild. Pfeiltasten 
 
 Das Symbol in der Taskleiste zeigt den Fortschritt. Bei Fehlern bleibt es rot, bis du das Fenster öffnest.
 
-Oben rechts lässt sich das Design wählen: Wie Windows, Hell, Dunkel, Kosmos, Ozean, Salbei oder Sand.
+Oben rechts lassen sich einstellen:
+
+- Design: Wie Windows, Hell, Dunkel, Kosmos, Ozean, Salbei oder Sand
+- Cosmo: lebhaft, ruhig (er steht still und wechselt nur die Pose) oder aus. Seine Hinweise bleiben auch dann als Textzeile sichtbar. Sind in Windows die Animationseffekte ausgeschaltet, ist Cosmo immer ruhig.
+- Sprache: Deutsch oder Englisch. Das Fenster öffnet sich dabei neu.
 
 ![PhotoImport im Design Kosmos](docs/kosmos.png)
 
@@ -64,13 +68,13 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 
 ## Optionen
 
-| Häkchen | Standard | Wirkung |
+| Option | Standard | Wirkung |
 | --- | --- | --- |
 | In Monatsordner sortieren | an | Ablage in `2026-12`, sonst alles in einem Ordner |
 | Videos mitkopieren | an | normale Videos |
 | Zielordner nach dem Import öffnen | aus | zeigt den Ordner im Explorer, sobald ein Import fertig ist und neue Dateien gebracht hat |
 | Kurze Videos von Live Photos mitkopieren | aus | der kurze Clip zu einem Live Photo |
-| Von bearbeiteten Fotos nur die neue Fassung | aus | lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt |
+| Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt. „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. |
 
 ## Verhalten
 
@@ -78,7 +82,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 - Das Aufnahmedatum kommt aus den Metadaten, sonst gilt das Dateidatum des Handys. Fehlt auch das, zählt ein Datum im Dateinamen (`IMG_20261205_183010.jpg`).
 - Unterstützt werden HEIC, JPG, PNG, DNG, GIF, WebP, AVIF und TIFF sowie MOV, MP4, M4V und 3GP. Andere Formate, etwa Kamera-RAW wie CR3 oder ARW, übergeht das Programm ohne Meldung.
 - Reicht der Platz im Ziel nicht, bricht der Import ab, bevor etwas kopiert wird.
-- `PhotoImport-Protokoll.txt` im Zielordner merkt sich, was schon importiert wurde. Am PC gelöschte Fotos kommen deshalb nicht wieder. Protokoll löschen = alles neu prüfen.
+- `PhotoImport-Protokoll.txt` im Zielordner merkt sich, was schon importiert wurde. Am PC gelöschte Fotos kommen deshalb nicht wieder. Protokoll löschen = alles neu prüfen. Die Datei heißt in beiden Sprachen gleich.
 - Hat die Sammlung Jahresordner (`2026`), zählt der neueste davon, in dem Fotos liegen, samt Unterordnern. Andere Ordner daneben bleiben außen vor. Bilder ohne Aufnahmedatum (etwa aus WhatsApp) zählen nicht. Die Sammlung wird nur gelesen.
 - Der Tag des neuesten Fotos wird mit durchsucht. Was davon schon in der Sammlung liegt, erkennt das Programm nicht, nur was im Zielordner ist.
 - Ein Video zählt als Live-Photo-Video, wenn es ein Foto mit gleicher Nummer gibt, das höchstens 10 Sekunden entfernt aufgenommen wurde.
@@ -96,7 +100,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 - `Erstellen.ps1 -Zip`: packt zusätzlich das Paket zum Weitergeben nach `dist`. Die Versionsnummer steht oben im Skript.
 - `PhotoImport starten.cmd`: startet nur die exe, für ältere Verknüpfungen
 - `PhotoImport.Start.cs`: Programmstart, höchstens ein Fenster
-- `PhotoImport.Core.cs`: Suche und Import ohne GUI, Einstellungen
+- `PhotoImport.Core.cs`: Suche und Import ohne GUI, Einstellungen, Sprache. Alle Texte stehen zweisprachig an Ort und Stelle: `T("deutsch", "englisch")`, in der XAML-Datei `"deutsch|englisch"`.
 - `PhotoImport.Window.cs`: Ablauf des Fensters und Farben der Designs
 - `PhotoImport.Preview.cs`: Hintergrund-Thread mit der Verbindung zum Gerät, Bilder für Vorschau und große Ansicht
 - `PhotoImport.xaml`: Aufbau und Aussehen des Fensters

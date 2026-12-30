@@ -15,6 +15,37 @@ using Microsoft.Win32;
 
 namespace PhotoImport
 {
+    // Alle Texte stehen zweisprachig direkt an ihrer Stelle: T("deutsch", "englisch"), in der XAML-Datei "deutsch|englisch".
+    public static class Texts
+    {
+        public static bool English = IsWindowsEnglish;
+
+        // Ohne eigene Wahl gilt die Sprache von Windows: Deutsch, sonst Englisch.
+        static bool IsWindowsEnglish { get { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "de"; } }
+        public static void Use(string language) { English = language.Length == 0 ? IsWindowsEnglish : language == "en"; }
+
+        public static string T(string german, string english) { return English ? english : german; }
+
+        // Wählt in der XAML-Datei jeweils eine der beiden Fassungen aus.
+        public static string TranslateXaml(string xaml) { return Regex.Replace(xaml, "\"([^\"|]*)\\|([^\"|]*)\"", English ? "\"$2\"" : "\"$1\""); }
+
+        // Datumsangaben auf Englisch in der Schreibweise des Landes, das in Windows eingestellt ist.
+        public static CultureInfo Culture
+        {
+            get
+            {
+                string name = !English ? "de-DE" : CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "en" ? CultureInfo.CurrentCulture.Name : "en-GB";
+                return CultureInfo.GetCultureInfo(name);
+            }
+        }
+        static bool MonthFirst { get { return Culture.Name == "en-US"; } }
+        public static string DayAndMonth(DateTime date) { return date.ToString(!English ? "d. MMMM" : MonthFirst ? "MMMM d" : "d MMMM", Culture); }
+        public static string LongDate(DateTime date) { return DayAndMonth(date) + (MonthFirst ? ", " : " ") + date.Year; }
+        // Auf Englisch mit Monatsnamen, 01/12 liest sich je nach Land anders.
+        public static string ShortDate(DateTime date) { return date.ToString(!English ? "dd.MM.yyyy" : MonthFirst ? "MMM d, yyyy" : "d MMM yyyy", Culture); }
+        public static string FullDate(DateTime date) { return date.ToString("dddd", Culture) + ", " + LongDate(date); }
+    }
+
     public static class Formats
     {
         static readonly HashSet<string> photos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -227,7 +258,7 @@ namespace PhotoImport
                     }
             }
             catch (Exception) { }       // Gerät wird gerade abgesteckt
-            return "Gerät";
+            return Texts.T("Gerät", "Device");
         }
 
         // Ein gesperrtes iPhone ist zwar angeschlossen, zeigt aber keine Ordner.
@@ -250,27 +281,32 @@ namespace PhotoImport
     {
         public int Id;
         public MediaSource Source;
-        public string SourceId, Name, Key, Kind, Group;      // Kind: Foto, Video, Live-Video
+        public string SourceId, Name, Key, Kind, Group;      // Kind: Foto, Video, Live-Video (unabhängig von der Sprache)
         public long Size;
         public DateTime? Date, First;                       // spätestes und frühestes Datum der Quelle
         public bool Edited;
     }
+
+    // Was von bearbeiteten Fotos und Videos mitkommt: beide Fassungen, nur die bearbeitete oder nur das Original
+    public enum Edits { Both, EditedOnly, OriginalOnly }
 
     public class Search
     {
         public string SourcePath, TargetFolder;
         public DateTime StartDate;
         public DateTime? EndDate;           // letzter Tag, null = offen
-        public bool IncludeVideos = true, IncludeLiveVideos, OnlyEdited;
+        public bool IncludeVideos = true, IncludeLiveVideos;
+        public Edits Edits;
     }
 
     // Gemeinsamer Zustand zwischen Hintergrund-Thread und Fenster. Die Zähler schreibt nur der Hintergrund-Thread.
     public class ImportState : CopyProgress
     {
         public volatile bool Cancel, Done;
+        public volatile bool NothingVisible;        // gar keine Fotos zu sehen, das Gerät ist wohl gesperrt
         public volatile string Status = "", Error;
         public long BytesTotal;
-        public int Found, Total, Position, Imported, AlreadyThere, TooOld, TooNew, SkippedFolders, Failed, LiveSkipped, OriginalsSkipped, Unreadable;
+        public int Found, Total, Position, Imported, AlreadyThere, TooOld, TooNew, SkippedFolders, Failed, LiveSkipped, OriginalsSkipped, EditsSkipped, Unreadable;
         public readonly ConcurrentQueue<int> Handled = new ConcurrentQueue<int>();       // Ids fertiger Dateien
         public readonly ConcurrentQueue<string> Messages = new ConcurrentQueue<string>();
     }
@@ -324,13 +360,16 @@ namespace PhotoImport
     {
         const long MB = 1024 * 1024;
 
+        static string T(string german, string english) { return Texts.T(german, english); }
+
         // Listet rekursiv alle Fotos und Videos der Quelle auf.
         public static void ListItems(MediaSource source, string parent, string folderName, DateTime start, DateTime end, ImportState state, List<MediaEntry> result, int depth)
         {
             string[] ids = source.GetChildren(parent);
             string label = folderName.Substring(folderName.LastIndexOf('/') + 1);
             if (source.Incomplete)
-                state.Messages.Enqueue("ACHTUNG: Der Ordner " + (label.Length > 0 ? label : "des Geräts") + " ließ sich nicht vollständig lesen, es können Fotos fehlen. Bitte Gerät neu anstecken und noch einmal suchen.");
+                state.Messages.Enqueue(T("ACHTUNG: Der Ordner " + (label.Length > 0 ? label : "des Geräts") + " ließ sich nicht vollständig lesen, es können Fotos fehlen. Bitte Gerät neu anstecken und noch einmal suchen.",
+                    "WARNING: The folder " + (label.Length > 0 ? label : "of the device") + " could not be read completely, photos may be missing. Please reconnect the device and search again."));
             // Android zeigt den ganzen Speicher samt App-Daten. Dort nur die Ordner für Fotos und Videos öffnen.
             bool android = false;
             Dictionary<string, SourceItem> known = new Dictionary<string, SourceItem>();
@@ -360,7 +399,7 @@ namespace PhotoImport
                     else ListItems(source, id, folderName + "/" + name, start, end, state, result, depth + 1);
                     continue;
                 }
-                state.Status = "Durchsuche " + label + ": " + number + " von " + ids.Length;
+                state.Status = T("Durchsuche ", "Searching ") + label + ": " + number + T(" von ", " of ") + ids.Length;
                 // Einzelne iPhone-Dateien haben keinen Namen und lassen sich nicht lesen.
                 if (name.Length == 0) { state.Unreadable++; continue; }
                 bool isVideo = Formats.IsVideo(name);
@@ -394,14 +433,16 @@ namespace PhotoImport
         }
 
         // Erkennt Live-Photo-Videos und wendet die Häkchen für Videos und Bearbeitungen an.
-        static List<MediaEntry> Select(List<MediaEntry> entries, Search search, ImportState state)
+        // all: alles auf dem Gerät. Ein Original außerhalb des Zeitraums zählt mit, seine spätere Bearbeitung soll nicht an seiner Stelle kommen.
+        static List<MediaEntry> Select(List<MediaEntry> entries, List<MediaEntry> all, Search search, ImportState state)
         {
+            HashSet<string> originals = new HashSet<string>(all.Where(e => !e.Edited).Select(e => e.Group + "|" + e.Kind), StringComparer.OrdinalIgnoreCase);
             ILookup<string, MediaEntry> photos = entries.Where(e => e.Kind == "Foto").ToLookup(e => e.Group, StringComparer.OrdinalIgnoreCase);
             HashSet<string> edited = new HashSet<string>(entries.Where(e => e.Edited).Select(e => e.Group + "|" + e.Kind), StringComparer.OrdinalIgnoreCase);
             List<MediaEntry> result = new List<MediaEntry>();
             foreach (MediaEntry entry in entries)
             {
-                bool replaced = !entry.Edited && edited.Contains(entry.Group + "|" + entry.Kind);
+                bool hasOther = (entry.Edited ? originals : edited).Contains(entry.Group + "|" + entry.Kind);
                 if (entry.Kind == "Video")
                 {
                     // Live Photo: Foto und Video mit gleicher Nummer, praktisch gleichzeitig aufgenommen.
@@ -410,7 +451,8 @@ namespace PhotoImport
                     if (entry.Kind == "Live-Video" && !search.IncludeLiveVideos) { state.LiveSkipped++; continue; }
                     if (entry.Kind == "Video" && !search.IncludeVideos) continue;
                 }
-                if (search.OnlyEdited && replaced) { state.OriginalsSkipped++; continue; }
+                if (search.Edits == Edits.EditedOnly && !entry.Edited && hasOther) { state.OriginalsSkipped++; continue; }
+                if (search.Edits == Edits.OriginalOnly && entry.Edited && hasOther) { state.EditsSkipped++; continue; }
                 result.Add(entry);
             }
             return result;
@@ -425,10 +467,10 @@ namespace PhotoImport
         {
             DateTime start = search.StartDate.Date, after = DayAfter(search.EndDate);
             List<MediaEntry> todo = new List<MediaEntry>();
-            state.Status = "Suche Dateien ...";
+            state.Status = T("Suche Dateien ...", "Searching files ...");
             MediaSource source;
             try { source = MediaSource.Open(search.SourcePath); }
-            catch (Exception) { throw new IOException("Das Gerät wurde nicht gefunden. Ist es angeschlossen und entsperrt?"); }
+            catch (Exception) { throw new IOException(T("Das Gerät wurde nicht gefunden. Ist es angeschlossen und entsperrt?", "The device was not found. Is it connected and unlocked?")); }
             try
             {
                 ImportLog log = new ImportLog(search.TargetFolder);
@@ -436,7 +478,11 @@ namespace PhotoImport
                 ListItems(source, source.Root, "", start, after, state, all, 0);
                 if (state.Cancel) return todo;
                 if (all.Count == 0 && state.SkippedFolders == 0)
-                    throw new IOException("Keine Fotos gefunden. Handy entsperren und erneut versuchen. iPhone: \"Vertrauen\" antippen, Android: USB auf \"Dateiübertragung\" stellen.");
+                {
+                    state.NothingVisible = true;
+                    throw new IOException(T("Keine Fotos gefunden. Handy entsperren und erneut versuchen. iPhone: \"Vertrauen\" antippen, Android: USB auf \"Dateiübertragung\" stellen.",
+                        "No photos found. Unlock the phone and try again. iPhone: tap \"Trust\", Android: set USB to \"File transfer\"."));
+                }
 
                 // Ein Tag Reserve wegen Zeitzonen; genau geprüft wird nach dem Kopieren.
                 DateTime limit = exact ? start : start.AddDays(-1);
@@ -452,7 +498,7 @@ namespace PhotoImport
                     else if (known ? date >= after : entry.First >= upperLimit) { state.TooNew++; continue; }
                     recent.Add(entry);
                 }
-                foreach (MediaEntry entry in Select(recent, search, state))
+                foreach (MediaEntry entry in Select(recent, all, search, state))
                     if (there.Contains(entry)) state.AlreadyThere++; else todo.Add(entry);
                 return todo = todo.OrderBy(e => e.Date).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             }
@@ -473,7 +519,10 @@ namespace PhotoImport
             long? free = null;
             try { free = new DriveInfo(Path.GetPathRoot(targetFolder)).AvailableFreeSpace; } catch (Exception) { }      // Netzwerkordner: unbekannt
             if (state.BytesTotal > free)
-                throw new IOException("Zu wenig Platz im Ziel: Gebraucht werden " + (state.BytesTotal + MB - 1) / MB + " MB, frei sind " + free / MB + " MB.");
+            {
+                long needed = (state.BytesTotal + MB - 1) / MB;
+                throw new IOException(T("Zu wenig Platz im Ziel: Gebraucht werden " + needed + " MB, frei sind " + free / MB + " MB.", "Not enough space in the destination: " + needed + " MB needed, " + free / MB + " MB free."));
+            }
 
             // Zwischenordner im Ziel: gleiches Laufwerk, dadurch ist das Verschieben sofort fertig.
             string staging = Path.Combine(targetFolder, ".photoimport-" + Guid.NewGuid().ToString("N"));
@@ -484,7 +533,7 @@ namespace PhotoImport
                 foreach (MediaEntry entry in entries)
                 {
                     if (state.Cancel) break;
-                    state.Status = "Kopiere " + (state.Position + 1) + " von " + state.Total + ": " + entry.Name;
+                    state.Status = T("Kopiere ", "Copying ") + (state.Position + 1) + T(" von ", " of ") + state.Total + ": " + entry.Name;
                     try
                     {
                         ImportOne(entry, staging, targetFolder, start, after, monthFolders, log, state);
@@ -493,8 +542,10 @@ namespace PhotoImport
                     catch (Exception error)
                     {
                         state.Failed++;
-                        state.Messages.Enqueue("FEHLER " + entry.Name + ": " + error.GetBaseException().Message);
-                        if (++failuresInRow >= 3) throw new IOException("Drei Fehler hintereinander, Import abgebrochen. Bitte das USB-Kabel kurz abziehen, wieder anstecken und erneut versuchen.");
+                        state.Messages.Enqueue(T("FEHLER ", "ERROR ") + entry.Name + ": " + error.GetBaseException().Message);
+                        if (++failuresInRow >= 3)
+                            throw new IOException(T("Drei Fehler hintereinander, Import abgebrochen. Bitte das USB-Kabel kurz abziehen, wieder anstecken und erneut versuchen.",
+                                "Three errors in a row, import stopped. Please unplug the USB cable, plug it back in and try again."));
                     }
                     state.Position++;
                 }
@@ -540,7 +591,7 @@ namespace PhotoImport
                 FileInfo file = new FileInfo(path);
                 // Ab 4 GB melden manche Android-Handys nur den Höchstwert 4294967295.
                 if (file.Length != entry.Size && !(entry.Size == uint.MaxValue && file.Length > entry.Size))
-                    throw new IOException("Größe passt nicht (erwartet " + entry.Size + ", erhalten " + file.Length + " Bytes).");
+                    throw new IOException(T("Größe passt nicht (erwartet " + entry.Size + ", erhalten " + file.Length + " Bytes).", "Size does not match (expected " + entry.Size + ", received " + file.Length + " bytes)."));
                 return file;
             }
             catch
@@ -639,7 +690,7 @@ namespace PhotoImport
             try
             {
                 entry.Source.Copy(entry.SourceId, path, progress);
-                if (new FileInfo(path).Length != entry.Size) throw new IOException("unvollständig gelesen");
+                if (new FileInfo(path).Length != entry.Size) throw new IOException(Texts.T("unvollständig gelesen", "read incompletely"));
             }
             catch { TryDelete(path); throw; }
             return path;
@@ -705,15 +756,19 @@ namespace PhotoImport
     public class ImportSettings
     {
         public string TargetFolder = "", ArchiveFolder = "", Theme = "";
+        public string Language = "";        // de, en oder leer = wie Windows
+        public string Cosmo = "";           // calm, off oder leer = lebhaft
         public DateTime StartDate = DateTime.Today.AddMonths(-1);
-        public bool IncludeVideos = true, IncludeLiveVideos, OnlyEdited, MonthFolders = true, OpenFolder;
+        public bool IncludeVideos = true, IncludeLiveVideos, MonthFolders = true, OpenFolder;
+        public Edits Edits;
 
         // So stehen die Einstellungen in der JSON-Datei. Fehlt ein Eintrag, gilt der Standardwert.
         [DataContract(Name = "Settings", Namespace = "")]
         class Saved
         {
-            [DataMember] public string TargetFolder = null, ArchiveFolder = null, Theme = null, StartDate = null;
-            [DataMember] public bool? IncludeVideos = null, IncludeLiveVideos = null, OnlyEdited = null, MonthFolders = null, OpenFolder = null;
+            [DataMember] public string TargetFolder = null, ArchiveFolder = null, Theme = null, StartDate = null, Edits = null, Language = null, Cosmo = null;
+            [DataMember] public bool? IncludeVideos = null, IncludeLiveVideos = null, MonthFolders = null, OpenFolder = null;
+            [DataMember] public bool? OnlyEdited = null;        // bis Version 1.1, seitdem Edits
         }
 
         // Einstellungen liegen im Benutzerordner. Frühere Versionen hatten sie neben dem Programm: einmal übernehmen.
@@ -744,7 +799,10 @@ namespace PhotoImport
                 settings.Theme = saved.Theme ?? "";
                 settings.IncludeVideos = saved.IncludeVideos ?? settings.IncludeVideos;
                 settings.IncludeLiveVideos = saved.IncludeLiveVideos ?? settings.IncludeLiveVideos;
-                settings.OnlyEdited = saved.OnlyEdited ?? settings.OnlyEdited;
+                settings.Language = saved.Language ?? "";
+                settings.Cosmo = saved.Cosmo ?? "";
+                Edits edits;
+                settings.Edits = Enum.TryParse(saved.Edits, out edits) ? edits : saved.OnlyEdited == true ? Edits.EditedOnly : Edits.Both;
                 settings.MonthFolders = saved.MonthFolders ?? settings.MonthFolders;
                 settings.OpenFolder = saved.OpenFolder ?? settings.OpenFolder;
                 settings.StartDate = CaptureDate.Parse(saved.StartDate, "yyyy-MM-dd") ?? settings.StartDate;
@@ -758,7 +816,8 @@ namespace PhotoImport
             Saved saved = new Saved
             {
                 TargetFolder = TargetFolder, ArchiveFolder = ArchiveFolder, Theme = Theme, StartDate = StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                IncludeVideos = IncludeVideos, IncludeLiveVideos = IncludeLiveVideos, OnlyEdited = OnlyEdited, MonthFolders = MonthFolders, OpenFolder = OpenFolder
+                IncludeVideos = IncludeVideos, IncludeLiveVideos = IncludeLiveVideos, MonthFolders = MonthFolders, OpenFolder = OpenFolder,
+                OnlyEdited = Edits == Edits.EditedOnly, Edits = Edits.ToString(), Language = Language, Cosmo = Cosmo
             };
             using (MemoryStream data = new MemoryStream())
             {

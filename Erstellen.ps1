@@ -2,7 +2,7 @@
 # -Zip: zusätzlich das Paket zum Weitergeben in dist\ packen. Vorher hier die Version erhöhen.
 # -Stand: nur den Fingerabdruck der Quellen ausgeben. Er steht auch in PhotoImport.exe.
 param([switch]$Zip, [switch]$Stand)
-$version = '1.1.0'
+$version = '1.2.0'
 $ErrorActionPreference = 'Stop'
 $sources = 'Start', 'Window', 'Preview', 'Ui', 'Core', 'Native' | ForEach-Object { Join-Path $PSScriptRoot "PhotoImport.$_.cs" }
 $xaml = Join-Path $PSScriptRoot 'PhotoImport.xaml'
@@ -29,7 +29,7 @@ if ($Zip) {
     $null = New-Item -ItemType Directory -Force -Path $dist
     $package = Join-Path $dist "PhotoImport-$version.zip"
     # Einzeln aufgezählt, damit nie eigene Einstellungen mitkommen
-    $files = 'PhotoImport.exe', 'README.md', 'CHANGELOG.md', 'LICENSE', 'assets', 'docs'
+    $files = 'PhotoImport.exe', 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE', 'assets', 'docs'
     Compress-Archive -Path ($files | ForEach-Object { Join-Path $PSScriptRoot $_ }) -DestinationPath $package -Force
     "Paket: $package"
 }

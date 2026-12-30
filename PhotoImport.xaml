@@ -4,7 +4,8 @@
         FontFamily="Segoe UI" FontSize="13.5" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}">
   <Window.Resources>
-    <!-- Farben (Page, Card, Ink ...) setzt PhotoImport.ps1 je nach Design. -->
+    <!-- Farben (Page, Card, Ink ...) setzt PhotoImport.Window.cs je nach Design.
+         Texte sind zweisprachig: "deutsch|englisch", siehe Texts.TranslateXaml. -->
 
     <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
       <Border Margin="-3" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0.6"/>
@@ -201,7 +202,7 @@
           <Grid x:Name="PART_Root">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <DatePickerTextBox x:Name="PART_TextBox" Margin="8,0,0,0"/>
-            <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource CalendarArrow}" ToolTip="Kalender öffnen">
+            <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource CalendarArrow}" ToolTip="Kalender öffnen|Open calendar">
               <Path Data="M 0.5,3.5 H 14.5 V 14.5 H 0.5 Z M 0.5,7 H 14.5 M 4,1 V 5 M 11,1 V 5" Stroke="{DynamicResource Muted}" StrokeThickness="1.2"/>
             </Button>
             <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" StaysOpen="False"/>
@@ -299,7 +300,7 @@
             <TextBlock Text="{Binding Badge}" Foreground="White" FontSize="11" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,8,4"/>
           </Grid>
           <Border x:Name="Frame" CornerRadius="7" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="Hidden"/>
-          <Button x:Name="Zoom" Style="{StaticResource Round}" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Opacity="0" ToolTip="Groß ansehen (auch per Doppelklick)" AutomationProperties.Name="Groß ansehen">
+          <Button x:Name="Zoom" Style="{StaticResource Round}" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Opacity="0" ToolTip="Groß ansehen (auch per Doppelklick)|View large (or double-click)" AutomationProperties.Name="Groß ansehen|View large">
             <Path Data="M 9,5 A 4,4 0 1 1 1,5 A 4,4 0 1 1 9,5 M 8,8 L 12,12" Stroke="White" StrokeThickness="1.6" StrokeEndLineCap="Round"/>
           </Button>
           <Border x:Name="Tick" Width="22" Height="22" CornerRadius="11" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,7,0" Background="#66000000" BorderBrush="White" BorderThickness="1.5">
@@ -327,56 +328,61 @@
     </Grid.RowDefinitions>
 
     <DockPanel Margin="0,0,0,12">
-      <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="150"/>
-      <TextBlock DockPanel.Dock="Right" Text="Design" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
+      <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Width="104" Margin="8,0,0,0" AutomationProperties.Name="Sprache|Language" ToolTip="Sprache (öffnet das Fenster neu)|Language (reopens the window)"/>
+      <ComboBox x:Name="CosmoBox" DockPanel.Dock="Right" Width="136" Margin="8,0,0,0" AutomationProperties.Name="Cosmo-Animationen|Cosmo animations" ToolTip="Wie viel sich Cosmo bewegt. Seine Hinweise bleiben immer sichtbar.|How much Cosmo moves. His messages always stay visible."/>
+      <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="126" AutomationProperties.Name="Design|Theme"/>
+      <TextBlock DockPanel.Dock="Right" Text="Design|Theme" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
       <TextBlock x:Name="AppTitle" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"><Run Text="PhotoImport"/><Run Text=" by Cosmo" FontSize="15" FontWeight="Normal" Foreground="{DynamicResource Muted}"/></TextBlock>
     </DockPanel>
 
     <Border Grid.Row="1" CornerRadius="10" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="16,14">
       <Grid x:Name="Options">
         <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="Auto"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="Auto"/><RowDefinition Height="62"/></Grid.RowDefinitions>
-        <TextBlock Text="Gerät" Style="{StaticResource Caption}"/>
+        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="Auto"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="Auto"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+        <TextBlock Text="Gerät|Device" Style="{StaticResource Caption}"/>
         <ComboBox x:Name="DeviceBox" Grid.Column="1" VerticalAlignment="Center"/>
-        <Button x:Name="RefreshButton" Grid.Column="2" Content="Aktualisieren" Width="130" Margin="10,0,0,0"/>
-        <TextBlock Grid.Row="1" Text="Zielordner" Style="{StaticResource Caption}"/>
+        <Button x:Name="RefreshButton" Grid.Column="2" Content="Aktualisieren|Refresh" Width="130" Margin="10,0,0,0"/>
+        <TextBlock Grid.Row="1" Text="Zielordner|Destination" Style="{StaticResource Caption}"/>
         <TextBox x:Name="TargetBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"/>
-        <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" Content="Auswählen …" Width="130" Margin="10,0,0,0"/>
+        <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" Content="Auswählen …|Browse …" Width="130" Margin="10,0,0,0"/>
         <TextBlock x:Name="TargetHint" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" Foreground="{DynamicResource Muted}" Margin="2,0,0,7" Visibility="Collapsed"/>
-        <TextBlock Grid.Row="3" Text="Ab Datum" Style="{StaticResource Caption}"/>
+        <TextBlock Grid.Row="3" Text="Ab Datum|From date" Style="{StaticResource Caption}"/>
         <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal">
-          <DatePicker x:Name="DateBox" Width="150" VerticalAlignment="Center" Tag="Datum wählen"/>
-          <TextBlock Text="bis" Style="{StaticResource Caption}" Margin="12,0"/>
-          <DatePicker x:Name="EndBox" Width="150" VerticalAlignment="Center" Tag="offen" ToolTip="Letzter Tag. Leer lassen, um alles bis heute zu nehmen."/>
-          <Button x:Name="SinceButton" Content="Seit letztem Import" Margin="12,0,0,0" ToolTip="Setzt das Startdatum auf den Tag des neuesten Fotos, das schon im Zielordner gelandet ist"/>
-          <Button x:Name="NewestButton" Content="Ab neuestem Foto" Margin="8,0,0,0" ToolTip="Setzt das Startdatum auf den Aufnahmetag des neuesten Fotos im Ordner „Sammlung“"/>
+          <DatePicker x:Name="DateBox" Width="150" VerticalAlignment="Center" Tag="Datum wählen|Pick a date"/>
+          <TextBlock Text="bis|to" Style="{StaticResource Caption}" Margin="12,0"/>
+          <DatePicker x:Name="EndBox" Width="150" VerticalAlignment="Center" Tag="offen|open" ToolTip="Letzter Tag. Leer lassen, um alles bis heute zu nehmen.|Last day. Leave empty to include everything up to today."/>
+          <Button x:Name="SinceButton" Content="Seit letztem Import|Since last import" Margin="12,0,0,0" ToolTip="Setzt das Startdatum auf den Tag des neuesten Fotos, das schon im Zielordner gelandet ist|Sets the start date to the day of the newest photo already imported into the destination"/>
+          <Button x:Name="NewestButton" Content="Ab neuestem Foto|From newest photo" Margin="8,0,0,0" ToolTip="Setzt das Startdatum auf den Aufnahmetag des neuesten Fotos im Ordner „Sammlung“|Sets the start date to the day the newest photo in the “Collection” folder was taken"/>
         </StackPanel>
-        <TextBlock Grid.Row="4" Text="Sammlung" Style="{StaticResource Caption}"/>
-        <TextBox x:Name="ArchiveBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" ToolTip="Zum Beispiel der Ordner, in dem deine Fotos nach Jahren sortiert liegen"/>
-        <Button x:Name="ArchiveButton" Grid.Row="4" Grid.Column="2" Content="Auswählen …" Width="130" Margin="10,0,0,0"/>
-        <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" Foreground="{DynamicResource Muted}" Margin="2,0,0,5" TextWrapping="Wrap" Text="Nur für „Ab neuestem Foto“: der Ordner mit deinen bisherigen Fotos. Er wird dafür nur gelesen."/>
+        <TextBlock Grid.Row="4" Text="Sammlung|Collection" Style="{StaticResource Caption}"/>
+        <TextBox x:Name="ArchiveBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" ToolTip="Zum Beispiel der Ordner, in dem deine Fotos nach Jahren sortiert liegen|For example the folder where your photos are sorted by year"/>
+        <Button x:Name="ArchiveButton" Grid.Row="4" Grid.Column="2" Content="Auswählen …|Browse …" Width="130" Margin="10,0,0,0"/>
+        <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" Foreground="{DynamicResource Muted}" Margin="2,0,0,5" TextWrapping="Wrap" Text="Nur für „Ab neuestem Foto“: der Ordner mit deinen bisherigen Fotos. Er wird dafür nur gelesen.|Only for “From newest photo”: the folder with your existing photos. It is only read for this."/>
         <Grid Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <StackPanel Margin="0,8,0,0">
-            <CheckBox x:Name="MonthBox" Content="In Monatsordner sortieren"/>
-            <CheckBox x:Name="VideoBox" Content="Videos mitkopieren" Margin="0,9,0,0"/>
+            <CheckBox x:Name="MonthBox" Content="In Monatsordner sortieren|Sort into monthly folders"/>
+            <CheckBox x:Name="VideoBox" Content="Videos mitkopieren|Include videos" Margin="0,9,0,0"/>
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="24,8,0,0">
-            <CheckBox x:Name="EditedBox" Content="Von bearbeiteten Fotos nur die neue Fassung"/>
-            <CheckBox x:Name="LiveBox" Content="Kurze Videos von Live Photos mitkopieren" Margin="0,9,0,0"/>
+            <CheckBox x:Name="OpenBox" Content="Zielordner nach dem Import öffnen|Open destination after import"/>
+            <CheckBox x:Name="LiveBox" Content="Kurze Videos von Live Photos mitkopieren|Include short videos of Live Photos" Margin="0,9,0,0"/>
           </StackPanel>
-          <CheckBox x:Name="OpenBox" Grid.Column="2" Content="Zielordner nach dem Import öffnen" VerticalAlignment="Top" Margin="24,8,0,0"/>
+          <StackPanel Grid.Column="2" Margin="28,5,0,0">
+            <TextBlock Text="Bearbeitete Fotos|Edited photos" Style="{StaticResource Caption}" FontSize="12" Margin="2,0,0,4"/>
+            <ComboBox x:Name="EditsBox" Width="222" AutomationProperties.Name="Bearbeitete Fotos|Edited photos" ToolTip="Welche Fassung mitkommt, wenn du ein Foto oder Video am iPhone bearbeitet hast|Which version to copy when you edited a photo or video on the iPhone"/>
+          </StackPanel>
         </Grid>
       </Grid>
     </Border>
 
     <DockPanel Grid.Row="2" Margin="0,12">
-      <Button x:Name="NoneButton" DockPanel.Dock="Right" Content="Keine" Margin="8,0,0,0"/>
-      <Button x:Name="AllButton" DockPanel.Dock="Right" Content="Alle"/>
+      <Button x:Name="NoneButton" DockPanel.Dock="Right" Content="Keine|None" Margin="8,0,0,0"/>
+      <Button x:Name="AllButton" DockPanel.Dock="Right" Content="Alle|All"/>
       <StackPanel Orientation="Horizontal">
-        <Button x:Name="PreviewButton" Content="Vorschau laden"/>
-        <Button x:Name="StartButton" Content="Alles importieren" Style="{StaticResource Primary}" MinWidth="190" Margin="8,0,0,0"/>
-        <Button x:Name="CancelButton" Content="Abbrechen" Margin="8,0,0,0"/>
+        <Button x:Name="PreviewButton" Content="Vorschau laden|Load preview"/>
+        <Button x:Name="StartButton" Content="Alles importieren|Import everything" Style="{StaticResource Primary}" MinWidth="190" Margin="8,0,0,0"/>
+        <Button x:Name="CancelButton" Content="Abbrechen|Cancel" Margin="8,0,0,0"/>
       </StackPanel>
     </DockPanel>
 
@@ -384,7 +390,7 @@
 
     <Border Grid.Row="4" Margin="0,12,0,0" CornerRadius="10" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
       <Grid>
-        <TextBlock x:Name="EmptyHint" Text="Hier erscheinen deine Fotos, sobald du die Vorschau lädst." Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+        <TextBlock x:Name="EmptyHint"  Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
         <ItemsControl x:Name="Photos" Focusable="False" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
           <ItemsControl.Template><ControlTemplate TargetType="ItemsControl">
             <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="14,4,0,4"><ItemsPresenter/></ScrollViewer>
@@ -392,7 +398,7 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
             <StackPanel>
-              <Button x:Name="Day" Content="{Binding Title}" Style="{StaticResource CalendarArrow}" FontWeight="SemiBold" HorizontalAlignment="Left" Margin="-9,8,0,4" Cursor="Hand" ToolTip="Klick wählt den ganzen Tag an oder ab"/>
+              <Button x:Name="Day" Content="{Binding Title}" Style="{StaticResource CalendarArrow}" FontWeight="SemiBold" HorizontalAlignment="Left" Margin="-9,8,0,4" Cursor="Hand" ToolTip="Klick wählt den ganzen Tag an oder ab|Click selects or deselects the whole day"/>
               <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate><DataTemplate>
@@ -411,7 +417,7 @@
       <TextBlock x:Name="StatusText" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
     </StackPanel>
     <Border Grid.Row="6" CornerRadius="8" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
-      <RichTextBox x:Name="LogBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Muted}" FontSize="12.5" Padding="8,5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Protokoll">
+      <RichTextBox x:Name="LogBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Muted}" FontSize="12.5" Padding="8,5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Protokoll|Log">
         <RichTextBox.Document><FlowDocument PagePadding="0"/></RichTextBox.Document>
       </RichTextBox>
     </Border>
@@ -421,7 +427,7 @@
   <Grid x:Name="Viewer" Visibility="Collapsed" Background="#0B0D12" Focusable="True" FocusVisualStyle="{x:Null}">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="20,12">
-      <Button x:Name="ViewClose" DockPanel.Dock="Right" Content="Schließen" ToolTip="Esc"/>
+      <Button x:Name="ViewClose" DockPanel.Dock="Right" Content="Schließen|Close" ToolTip="Esc"/>
       <TextBlock x:Name="ViewTitle" Foreground="White" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
     <Grid Grid.Row="1" Margin="12,0" ClipToBounds="True">
@@ -430,14 +436,14 @@
       <Border x:Name="ViewHintBox" Background="#C0000000" CornerRadius="8" Padding="18,11" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
         <TextBlock x:Name="ViewHint" Foreground="White" TextWrapping="Wrap" TextAlignment="Center"/>
       </Border>
-      <Button x:Name="ViewBack" Style="{StaticResource Round}" Content="‹" HorizontalAlignment="Left" AutomationProperties.Name="Vorheriges" ToolTip="Vorheriges (Pfeil links)"/>
-      <Button x:Name="ViewNext" Style="{StaticResource Round}" Content="›" HorizontalAlignment="Right" AutomationProperties.Name="Nächstes" ToolTip="Nächstes (Pfeil rechts)"/>
+      <Button x:Name="ViewBack" Style="{StaticResource Round}" Content="‹" HorizontalAlignment="Left" AutomationProperties.Name="Vorheriges|Previous" ToolTip="Vorheriges (Pfeil links)|Previous (left arrow)"/>
+      <Button x:Name="ViewNext" Style="{StaticResource Round}" Content="›" HorizontalAlignment="Right" AutomationProperties.Name="Nächstes|Next" ToolTip="Nächstes (Pfeil rechts)|Next (right arrow)"/>
     </Grid>
     <DockPanel Grid.Row="2" Margin="20,12" Height="34">
-      <CheckBox x:Name="ViewCheck" Content="Importieren" Foreground="White"/>
-      <Button x:Name="ViewOpen" DockPanel.Dock="Right" Content="Mit Windows öffnen" ToolTip="Öffnet eine Kopie im Standardprogramm"/>
+      <CheckBox x:Name="ViewCheck" Content="Importieren|Import" Foreground="White"/>
+      <Button x:Name="ViewOpen" DockPanel.Dock="Right" Content="Mit Windows öffnen|Open with Windows" ToolTip="Öffnet eine Kopie im Standardprogramm|Opens a copy in the default program"/>
       <DockPanel x:Name="ViewPlayer" Margin="24,0">
-        <Button x:Name="ViewPlay" Content="Pause" Width="100" ToolTip="Leertaste"/>
+        <Button x:Name="ViewPlay" Content="Pause" Width="100" ToolTip="Leertaste|Space bar"/>
         <TextBlock x:Name="ViewTime" DockPanel.Dock="Right" Foreground="White" VerticalAlignment="Center" Width="90" TextAlignment="Right"/>
         <Slider x:Name="ViewSeek" VerticalAlignment="Center" Margin="16,0,8,0" AutomationProperties.Name="Position"/>
       </DockPanel>

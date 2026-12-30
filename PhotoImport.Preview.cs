@@ -23,6 +23,9 @@ namespace PhotoImport
 
         readonly BlockingCollection<Job> jobs = new BlockingCollection<Job>();
 
+        // Beendet den Thread nach den schon erteilten Aufträgen.
+        public void Stop() { jobs.CompleteAdding(); }
+
         public Worker(string name)
         {
             Thread thread = new Thread(Loop) { IsBackground = true, Name = name };

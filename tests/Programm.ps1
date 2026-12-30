@@ -11,9 +11,9 @@ function Read-ImportSettings([string]$Path) { [PhotoImport.ImportSettings]::Read
 function Save-ImportSettings([string]$Path, [hashtable]$Settings) { (New-Object PhotoImport.ImportSettings -Property $Settings).Save($Path) }
 
 function New-Search {
-    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [bool]$IncludeVideos = $true, [bool]$IncludeLiveVideos, [bool]$OnlyEdited)
+    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [bool]$IncludeVideos = $true, [bool]$IncludeLiveVideos, [string]$Edits = 'Both')
     $search = New-Object PhotoImport.Search -Property @{ SourcePath = $SourcePath; TargetFolder = $TargetFolder; StartDate = $StartDate
-        IncludeVideos = $IncludeVideos; IncludeLiveVideos = $IncludeLiveVideos; OnlyEdited = $OnlyEdited }
+        IncludeVideos = $IncludeVideos; IncludeLiveVideos = $IncludeLiveVideos; Edits = $Edits }
     if ($EndDate) { $search.EndDate = [datetime]$EndDate }
     $search
 }
@@ -27,6 +27,6 @@ function Import-Entry([object[]]$Entries, [string]$TargetFolder, [datetime]$Star
     catch { throw $_.Exception.GetBaseException().Message }
 }
 function Invoke-PhotoImport {
-    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [bool]$IncludeVideos = $true, [bool]$IncludeLiveVideos, [bool]$OnlyEdited, [bool]$MonthFolders = $true, $State)
-    [PhotoImport.Importer]::Run((New-Search $SourcePath $TargetFolder $StartDate $EndDate $IncludeVideos $IncludeLiveVideos $OnlyEdited), $MonthFolders, $State)
+    param([string]$SourcePath, [string]$TargetFolder, [datetime]$StartDate, $EndDate, [bool]$IncludeVideos = $true, [bool]$IncludeLiveVideos, [string]$Edits = 'Both', [bool]$MonthFolders = $true, $State)
+    [PhotoImport.Importer]::Run((New-Search $SourcePath $TargetFolder $StartDate $EndDate $IncludeVideos $IncludeLiveVideos $Edits), $MonthFolders, $State)
 }

@@ -28,23 +28,26 @@ namespace PhotoImport
 
         class Theme
         {
-            public string Name, Page, Card, Field, Ink, Muted, Line, Accent, AccentInk, Soft, Warn, SkyTop, SkyBottom;
+            public string Name, English, Page, Card, Field, Ink, Muted, Line, Accent, AccentInk, Soft, Warn, SkyTop, SkyBottom;
             public bool Dark;
         }
 
         static readonly Theme[] themes =
         {
-            new Theme { Name = "Hell", Page = "#F4F6F9", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#1F2A37", Muted = "#64717F", Line = "#D8DEE6", Accent = "#2F6FDB", AccentInk = "#FFFFFF", Soft = "#E4ECF8", Warn = "#C02B2B", SkyTop = "#EAF2FC", SkyBottom = "#D3E3F6" },
-            new Theme { Name = "Dunkel", Page = "#15181D", Card = "#1E2228", Field = "#252A32", Ink = "#E8ECF1", Muted = "#98A3B0", Line = "#363D47", Accent = "#5B9BF3", AccentInk = "#0D1726", Soft = "#2B3440", Warn = "#FF7B72", SkyTop = "#1B2230", SkyBottom = "#2A3850", Dark = true },
-            new Theme { Name = "Kosmos", Page = "#0F1024", Card = "#191B38", Field = "#21244A", Ink = "#ECECFA", Muted = "#A3A5CC", Line = "#363A6B", Accent = "#F2C14E", AccentInk = "#221A05", Soft = "#2B2F5C", Warn = "#FF8A80", SkyTop = "#12132E", SkyBottom = "#3A2F66", Dark = true },
-            new Theme { Name = "Ozean", Page = "#F2F8FA", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#20333E", Muted = "#5E6F77", Line = "#CFE0E8", Accent = "#286582", AccentInk = "#FFFFFF", Soft = "#E4F1F7", Warn = "#B8322A", SkyTop = "#E4F1F7", SkyBottom = "#BFDCE9" },
-            new Theme { Name = "Salbei", Page = "#F5F8F5", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#2E3933", Muted = "#626C66", Line = "#D4E0D9", Accent = "#4F6E60", AccentInk = "#FFFFFF", Soft = "#E8F0EB", Warn = "#B03A2E", SkyTop = "#E8F0EB", SkyBottom = "#C9DDD2" },
-            new Theme { Name = "Sand", Page = "#FAF7F3", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#3C342F", Muted = "#736860", Line = "#E6DACF", Accent = "#795B47", AccentInk = "#FFFFFF", Soft = "#F3EBE4", Warn = "#B03A2E", SkyTop = "#F7EFE7", SkyBottom = "#E8D5C4" }
+            new Theme { Name = "Hell", English = "Light", Page = "#F4F6F9", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#1F2A37", Muted = "#64717F", Line = "#D8DEE6", Accent = "#2F6FDB", AccentInk = "#FFFFFF", Soft = "#E4ECF8", Warn = "#C02B2B", SkyTop = "#EAF2FC", SkyBottom = "#D3E3F6" },
+            new Theme { Name = "Dunkel", English = "Dark", Page = "#15181D", Card = "#1E2228", Field = "#252A32", Ink = "#E8ECF1", Muted = "#98A3B0", Line = "#363D47", Accent = "#5B9BF3", AccentInk = "#0D1726", Soft = "#2B3440", Warn = "#FF7B72", SkyTop = "#1B2230", SkyBottom = "#2A3850", Dark = true },
+            new Theme { Name = "Kosmos", English = "Cosmos", Page = "#0F1024", Card = "#191B38", Field = "#21244A", Ink = "#ECECFA", Muted = "#A3A5CC", Line = "#363A6B", Accent = "#F2C14E", AccentInk = "#221A05", Soft = "#2B2F5C", Warn = "#FF8A80", SkyTop = "#12132E", SkyBottom = "#3A2F66", Dark = true },
+            new Theme { Name = "Ozean", English = "Ocean", Page = "#F2F8FA", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#20333E", Muted = "#5E6F77", Line = "#CFE0E8", Accent = "#286582", AccentInk = "#FFFFFF", Soft = "#E4F1F7", Warn = "#B8322A", SkyTop = "#E4F1F7", SkyBottom = "#BFDCE9" },
+            new Theme { Name = "Salbei", English = "Sage", Page = "#F5F8F5", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#2E3933", Muted = "#626C66", Line = "#D4E0D9", Accent = "#4F6E60", AccentInk = "#FFFFFF", Soft = "#E8F0EB", Warn = "#B03A2E", SkyTop = "#E8F0EB", SkyBottom = "#C9DDD2" },
+            new Theme { Name = "Sand", English = "Sand", Page = "#FAF7F3", Card = "#FFFFFF", Field = "#FFFFFF", Ink = "#3C342F", Muted = "#736860", Line = "#E6DACF", Accent = "#795B47", AccentInk = "#FFFFFF", Soft = "#F3EBE4", Warn = "#B03A2E", SkyTop = "#F7EFE7", SkyBottom = "#E8D5C4" }
         };
         const string WindowsTheme = "Wie Windows";
         const string Title = "PhotoImport by Cosmo";
         const double MB = 1024 * 1024;
-        static readonly CultureInfo german = CultureInfo.GetCultureInfo("de-DE"), invariant = CultureInfo.InvariantCulture;
+        static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
+        static readonly string[] languages = { "de", "en" }, cosmoModes = { "", "calm", "off" };        // Reihenfolge wie in den Auswahllisten
+
+        static string T(string german, string english) { return Texts.T(german, english); }
 
         readonly string sourceFolder, settingsPath;
         readonly ImportSettings settings;
@@ -52,16 +55,16 @@ namespace PhotoImport
         // Bedienelemente aus der XAML-Datei
         readonly Window window;
         readonly Grid main, options, viewer;
-        readonly ComboBox themeBox, deviceBox;
+        readonly ComboBox themeBox, cosmoBox, languageBox, deviceBox, editsBox;
         readonly TextBox targetBox, archiveBox;
         readonly DatePicker dateBox, endBox;
-        readonly CheckBox monthBox, videoBox, editedBox, liveBox, openBox, viewCheck;
+        readonly CheckBox monthBox, videoBox, liveBox, openBox, viewCheck;
         readonly Button previewButton, startButton, cancelButton, allButton, noneButton, viewBack, viewNext, viewOpen, viewPlay;
         readonly TextBlock targetHint, emptyHint, statusText, viewTitle, viewHint, viewTime;
         readonly ItemsControl photos;
         readonly ProgressBar progress;
         readonly RichTextBox logBox;
-        readonly Border viewHintBox;
+        readonly Border stageHost, viewHintBox;
         readonly Image viewImage;
         readonly MediaElement viewVideo;
         readonly DockPanel viewPlayer;
@@ -78,7 +81,8 @@ namespace PhotoImport
         StepState state;
         Worker.Job job;
         Action next;                    // Aktion, die nach dem laufenden Schritt startet
-        bool hasPreview, closing;
+        bool hasPreview, closing, reopen;
+        Rect place;         // vor dem Schließen gemerkt, danach kennt WPF die Größe nicht mehr
         DateTime startedAt;
         DateTime? copyStartedAt;
         string lastFailure = "";
@@ -109,22 +113,26 @@ namespace PhotoImport
 
         // sourceFolder: lokalen Ordner statt Gerät als Quelle anbieten (zum Ausprobieren).
         // settingsPath: andere Einstellungsdatei, sonst %APPDATA%\PhotoImport\settings.json.
-        public ImportWindow(string sourceFolder, string settingsPath)
+        // previous: Fenster vor einem Sprachwechsel. Größe, Platz und Enddatum bleiben.
+        public ImportWindow(string sourceFolder, string settingsPath, ImportWindow previous)
         {
             WindowStyling.SetAppId();
             string appFolder = AppDomain.CurrentDomain.BaseDirectory, pictures = Path.Combine(appFolder, "assets\\cosmo");
-            if (!Directory.Exists(pictures)) throw new DirectoryNotFoundException("Der Ordner „assets“ fehlt neben PhotoImport.exe. Bitte das ZIP ganz entpacken.");
+            if (!Directory.Exists(pictures)) throw new DirectoryNotFoundException(T("Der Ordner „assets“ fehlt neben PhotoImport.exe. Bitte das ZIP ganz entpacken.", "The “assets” folder is missing next to PhotoImport.exe. Please extract the whole ZIP file."));
             this.sourceFolder = sourceFolder;
             this.settingsPath = string.IsNullOrEmpty(settingsPath) ? ImportSettings.GetPath(appFolder, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)) : settingsPath;
             settings = ImportSettings.Read(this.settingsPath);
+            Texts.Use(settings.Language);
             session = new PreviewSession(viewFolder);
 
-            using (Stream xaml = typeof(ImportWindow).Assembly.GetManifestResourceStream("PhotoImport.xaml")) window = (Window)XamlReader.Load(xaml);
+            using (StreamReader xaml = new StreamReader(typeof(ImportWindow).Assembly.GetManifestResourceStream("PhotoImport.xaml")))
+                window = (Window)XamlReader.Parse(Texts.TranslateXaml(xaml.ReadToEnd()));
             main = Find<Grid>("Main"); options = Find<Grid>("Options"); viewer = Find<Grid>("Viewer");
-            themeBox = Find<ComboBox>("ThemeBox"); deviceBox = Find<ComboBox>("DeviceBox");
+            themeBox = Find<ComboBox>("ThemeBox"); cosmoBox = Find<ComboBox>("CosmoBox"); languageBox = Find<ComboBox>("LanguageBox");
+            deviceBox = Find<ComboBox>("DeviceBox"); editsBox = Find<ComboBox>("EditsBox");
             targetBox = Find<TextBox>("TargetBox"); archiveBox = Find<TextBox>("ArchiveBox");
             dateBox = Find<DatePicker>("DateBox"); endBox = Find<DatePicker>("EndBox");
-            monthBox = Find<CheckBox>("MonthBox"); videoBox = Find<CheckBox>("VideoBox"); editedBox = Find<CheckBox>("EditedBox");
+            monthBox = Find<CheckBox>("MonthBox"); videoBox = Find<CheckBox>("VideoBox");
             liveBox = Find<CheckBox>("LiveBox"); openBox = Find<CheckBox>("OpenBox"); viewCheck = Find<CheckBox>("ViewCheck");
             previewButton = Find<Button>("PreviewButton"); startButton = Find<Button>("StartButton"); cancelButton = Find<Button>("CancelButton");
             allButton = Find<Button>("AllButton"); noneButton = Find<Button>("NoneButton");
@@ -141,25 +149,33 @@ namespace PhotoImport
             window.Height = Math.Min(1000, SystemParameters.WorkArea.Height - 16);
             window.TaskbarItemInfo = taskbar;
             stage.LoadSprites(pictures);
-            Border stageHost = Find<Border>("StageHost");
+            stageHost = Find<Border>("StageHost");
             stageHost.Child = stage;
-            window.SizeChanged += delegate { UseCompactLayout(stageHost, window.ActualHeight < 900); };
+            window.SizeChanged += delegate { ArrangeStage(); };
             grid = new PhotoGrid(photos);
 
-            dateBox.Language = endBox.Language = XmlLanguage.GetLanguage("de-DE");
+            dateBox.Language = endBox.Language = XmlLanguage.GetLanguage(Texts.Culture.Name);
             targetBox.Text = settings.TargetFolder;
             archiveBox.Text = settings.ArchiveFolder;
             dateBox.SelectedDate = settings.StartDate;
             monthBox.IsChecked = settings.MonthFolders;
             videoBox.IsChecked = settings.IncludeVideos;
             liveBox.IsChecked = settings.IncludeLiveVideos;
-            editedBox.IsChecked = settings.OnlyEdited;
             openBox.IsChecked = settings.OpenFolder;
-
-            themeBox.Items.Add(WindowsTheme);
-            foreach (Theme theme in themes) themeBox.Items.Add(theme.Name);
-            themeBox.SelectedItem = themes.Any(t => t.Name == settings.Theme) ? settings.Theme : WindowsTheme;
-            SetTheme((string)themeBox.SelectedItem);
+            // Reihenfolge wie in Edits
+            Fill(editsBox, (int)settings.Edits, T("Original und neue Fassung", "Original and edited version"), T("Nur die neue Fassung", "Edited version only"), T("Nur das Original", "Original only"));
+            Fill(languageBox, Texts.English ? 1 : 0, "Deutsch", "English");
+            Fill(cosmoBox, Math.Max(0, Array.IndexOf(cosmoModes, settings.Cosmo)), T("Cosmo lebhaft", "Cosmo lively"), T("Cosmo ruhig", "Cosmo calm"), T("Cosmo aus", "Cosmo off"));
+            Fill(themeBox, Array.FindIndex(themes, t => t.Name == settings.Theme) + 1, new[] { T(WindowsTheme, "Like Windows") }.Concat(themes.Select(t => T(t.Name, t.English))).ToArray());
+            SetTheme(ThemeName);
+            if (previous != null)
+            {
+                Rect old = previous.place;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = old.Left; window.Top = old.Top; window.Width = old.Width; window.Height = old.Height;
+                window.WindowState = previous.window.WindowState;
+                endBox.SelectedDate = previous.endBox.SelectedDate;
+            }
 
             timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(100) };
             timer.Tick += delegate { OnTick(); };
@@ -174,7 +190,16 @@ namespace PhotoImport
             Connect();
         }
 
-        T Find<T>(string name) { return (T)window.FindName(name); }
+        TControl Find<TControl>(string name) { return (TControl)window.FindName(name); }
+
+        static void Fill(ComboBox box, int selected, params string[] items)
+        {
+            foreach (string item in items) box.Items.Add(item);
+            box.SelectedIndex = selected;
+        }
+
+        // Name für die Einstellungen, unabhängig von der Sprache
+        string ThemeName { get { return themeBox.SelectedIndex <= 0 ? WindowsTheme : themes[themeBox.SelectedIndex - 1].Name; } }
 
         static DispatcherTimer Every(int milliseconds, Action action)
         {
@@ -183,24 +208,32 @@ namespace PhotoImport
             return result;
         }
 
-        public void Run()
+        // Liefert true, wenn sich das Fenster in der anderen Sprache neu öffnen soll.
+        public bool Run()
         {
             window.ShowDialog();
+            foreach (DispatcherTimer each in new[] { timer, hintTimer, deviceTimer, readyTimer, viewTimer }) each.Stop();
+            window.Dispatcher.UnhandledException -= OnFailure;
             try { if (Directory.Exists(viewFolder)) Directory.Delete(viewFolder, true); } catch (Exception) { }
             // Verbindung zum Gerät ordentlich schließen
             if (mode == Mode.Idle) worker.Run(session.Release).Wait(5000);
+            worker.Stop();
+            readyWorker.Stop();
+            return reopen;
+        }
+
+        // Ein unerwarteter Fehler soll das Fenster nicht beenden, sondern im Protokoll stehen.
+        void OnFailure(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            e.Handled = true;
+            string text = e.Exception.GetBaseException().Message;
+            if (text != lastFailure) { lastFailure = text; Log(T("FEHLER: ", "ERROR: ") + text); }
         }
 
         // Verbindet Bedienelemente und Aktionen.
         void Connect()
         {
-            // Ein unerwarteter Fehler soll das Fenster nicht beenden, sondern im Protokoll stehen.
-            window.Dispatcher.UnhandledException += delegate(object sender, DispatcherUnhandledExceptionEventArgs e)
-            {
-                e.Handled = true;
-                string text = e.Exception.GetBaseException().Message;
-                if (text != lastFailure) { lastFailure = text; Log("FEHLER: " + text); }
-            };
+            window.Dispatcher.UnhandledException += OnFailure;
             Find<Button>("RefreshButton").Click += delegate { WhenFree(delegate { UpdateDevices(false); }); };
             previewButton.Click += delegate { WhenFree(StartPreview); };
             startButton.Click += delegate { WhenFree(StartImport); };
@@ -209,13 +242,17 @@ namespace PhotoImport
             noneButton.Click += delegate { grid.SetAll(false); };
             grid.CheckedChanged += delegate { UpdateButtons(); };
             grid.OpenRequested += delegate(object sender, EventArgs e) { OpenViewer((Tile)sender); };
-            themeBox.SelectionChanged += delegate { SetTheme((string)themeBox.SelectedItem); SaveOptions(); };
+            themeBox.SelectionChanged += delegate { SetTheme(ThemeName); SaveOptions(); };
+            cosmoBox.SelectionChanged += delegate { ArrangeStage(); SaveOptions(); };
+            // Erst wenn die Auswahlliste zugeklappt ist
+            languageBox.SelectionChanged += delegate { window.Dispatcher.BeginInvoke(new Action(ChangeLanguage)); };
 
             // Diese Angaben ändern das Suchergebnis, eine geladene Vorschau passt dann nicht mehr.
             targetBox.TextChanged += delegate { hintTimer.Stop(); hintTimer.Start(); ResetPreview(); };
-            dateBox.SelectedDateChanged += delegate { ResetPreview(); };
-            endBox.SelectedDateChanged += delegate { ResetPreview(); };
-            foreach (CheckBox box in new[] { videoBox, liveBox, editedBox })
+            dateBox.SelectedDateChanged += delegate { ResetPreview(); UpdateButtons(); };
+            endBox.SelectedDateChanged += delegate { ResetPreview(); UpdateButtons(); };
+            editsBox.SelectionChanged += delegate { ResetPreview(); };
+            foreach (CheckBox box in new[] { videoBox, liveBox })
             {
                 box.Checked += delegate { ResetPreview(); };
                 box.Unchecked += delegate { ResetPreview(); };
@@ -231,7 +268,7 @@ namespace PhotoImport
             Find<Button>("ArchiveButton").Click += delegate { SelectArchive(); };
             Find<Button>("BrowseButton").Click += delegate
             {
-                string folder = PickFolder("Zielordner auswählen", targetBox);
+                string folder = PickFolder(T("Zielordner auswählen", "Choose the destination folder"), targetBox);
                 if (folder != null) targetBox.Text = folder;
             };
 
@@ -247,7 +284,7 @@ namespace PhotoImport
             viewOpen.Click += delegate
             {
                 SetPlaying(false);
-                try { using (Process.Start(viewPath)) { } } catch (Exception error) { Warn("Die Datei ließ sich nicht öffnen: " + error.Message); }
+                try { using (Process.Start(viewPath)) { } } catch (Exception error) { Warn(T("Die Datei ließ sich nicht öffnen: ", "The file could not be opened: ") + error.Message); }
             };
 
             window.PreviewKeyDown += OnViewerKey;
@@ -260,14 +297,16 @@ namespace PhotoImport
         // ---------- Anzeige ----------
 
         // Niedriges Fenster (kleiner Laptop): Cosmo pausiert, seine Meldung steht in der Titelzeile. So bleibt Platz für die Fotos.
-        void UseCompactLayout(Border stageHost, bool low)
+        // Ist Cosmo ausgeschaltet, steht sie bei genug Höhe in einer eigenen schmalen Zeile.
+        void ArrangeStage()
         {
-            if (low == stage.TextOnly) return;
-            stage.TextOnly = low;
+            bool low = window.ActualHeight < 900, off = cosmoModes[cosmoBox.SelectedIndex] == "off";
+            stage.TextOnly = low || off;
+            stage.Calm = cosmoModes[cosmoBox.SelectedIndex] == "calm";
             Grid.SetRow(stageHost, low ? 0 : 3);
-            stageHost.Margin = low ? new Thickness(0, 0, 230, 12) : new Thickness(0);
+            stageHost.Margin = low ? new Thickness(0, 0, 460, 12) : new Thickness(0);
             Find<TextBlock>("AppTitle").Visibility = low ? Visibility.Hidden : Visibility.Visible;
-            main.RowDefinitions[3].Height = new GridLength(low ? 0 : 160);
+            main.RowDefinitions[3].Height = new GridLength(low ? 0 : off ? 38 : 160);
             main.RowDefinitions[6].Height = new GridLength(low ? 50 : 86);
         }
 
@@ -297,7 +336,7 @@ namespace PhotoImport
         {
             Run run = new Run(DateTime.Now.ToString("HH:mm:ss", invariant) + "  " + text);
             // Warnungen und Fehler erscheinen rot
-            if (Regex.IsMatch(text, "^(ACHTUNG|FEHLER)", RegexOptions.IgnoreCase)) run.SetResourceReference(TextElement.ForegroundProperty, "Warn");
+            if (Regex.IsMatch(text, "^(ACHTUNG|FEHLER|WARNING|ERROR)", RegexOptions.IgnoreCase)) run.SetResourceReference(TextElement.ForegroundProperty, "Warn");
             logBox.Document.Blocks.Add(new Paragraph(run) { Margin = new Thickness(0, 1, 0, 1) });
             logBox.ScrollToEnd();
         }
@@ -320,7 +359,8 @@ namespace PhotoImport
             // Netzwerkordner bleiben außen vor, die Nachfrage könnte das Fenster lange aufhalten.
             string path = FolderText(targetBox), text = "";
             if (Regex.IsMatch(path, @"^[A-Za-z]:\\.") && !Directory.Exists(path) && !File.Exists(path))
-                text = Directory.Exists(path.Substring(0, 3)) ? "Diesen Ordner gibt es noch nicht. Er wird beim Import erstellt." : "Das Laufwerk " + path.Substring(0, 2) + " ist nicht vorhanden.";
+                text = Directory.Exists(path.Substring(0, 3)) ? T("Diesen Ordner gibt es noch nicht. Er wird beim Import erstellt.", "This folder does not exist yet. It will be created during the import.")
+                    : T("Das Laufwerk " + path.Substring(0, 2) + " ist nicht vorhanden.", "Drive " + path.Substring(0, 2) + " is not available.");
             targetHint.Text = text;
             targetHint.Visibility = Shown(text.Length > 0);
         }
@@ -330,15 +370,26 @@ namespace PhotoImport
         void UpdateButtons()
         {
             bool ready = !Locked && devices.Count > 0;
-            options.IsEnabled = !Locked;
+            options.IsEnabled = languageBox.IsEnabled = !Locked;
             photos.IsHitTestVisible = !Locked;
             cancelButton.IsEnabled = Locked && !state.Cancel;
             previewButton.IsEnabled = ready;
             allButton.IsEnabled = noneButton.IsEnabled = ready && hasPreview && grid.Count > 0;
-            emptyHint.Text = hasPreview ? "Hier ist alles erledigt." : "Hier erscheinen deine Fotos, sobald du die Vorschau lädst.";
+            emptyHint.Text = hasPreview ? T("Hier ist alles erledigt.", "All done here.") : T("Hier erscheinen deine Fotos, sobald du die Vorschau lädst.", "Your photos appear here once you load the preview.");
             emptyHint.Visibility = Shown(grid.Count == 0);
-            startButton.Content = hasPreview ? grid.CheckedCount + " ausgewählte importieren" : "Alles importieren";
+            startButton.Content = hasPreview ? T(grid.CheckedCount + " ausgewählte importieren", "Import " + grid.CheckedCount + " selected") : ImportAllText();
+            startButton.ToolTip = hasPreview ? null : T("Kopiert alles aus dem gewählten Zeitraum, was noch nicht importiert ist", "Copies everything from the chosen period that has not been imported yet");
             startButton.IsEnabled = ready && (!hasPreview || grid.CheckedCount > 0);
+        }
+
+        // Der Zeitraum steht auf dem Knopf, damit klar ist, dass „Alles“ nicht das ganze Handy meint.
+        string ImportAllText()
+        {
+            if (dateBox.SelectedDate == null) return T("Alles importieren", "Import everything");
+            string start = Texts.ShortDate(dateBox.SelectedDate.Value);
+            if (endBox.SelectedDate == null) return T("Alles ab " + start + " importieren", "Import everything since " + start);
+            string end = Texts.ShortDate(endBox.SelectedDate.Value);
+            return T("Alles vom " + start + " bis " + end + " importieren", "Import everything from " + start + " to " + end);
         }
 
         void ClearPreview()
@@ -354,16 +405,18 @@ namespace PhotoImport
         {
             if (!hasPreview) return;
             ClearPreview();
-            stage.SetScene("attentive", "idle", "Einstellung geändert. Lade die Vorschau einfach neu.");
+            stage.SetScene("attentive", "idle", T("Einstellung geändert. Lade die Vorschau einfach neu.", "Setting changed. Just load the preview again."));
         }
+
+        static string KindName(MediaEntry entry) { return entry.Kind == "Foto" ? T("Foto", "Photo") : entry.Kind == "Live-Video" ? T("Live-Video", "Live video") : "Video"; }
 
         void ShowPreview(List<MediaEntry> entries)
         {
             hasPreview = true;
             grid.SetTiles(entries.Select(e => new Tile
             {
-                Id = e.Id, Date = e.Date, Name = e.Name, IsVideo = e.Kind != "Foto", Badge = e.Kind != "Foto" ? e.Kind : e.Edited ? "bearbeitet" : "",
-                Tip = e.Name + "\n" + e.Kind + (e.Edited ? ", bearbeitet" : "") + ", " + Math.Round(e.Size / MB, 1).ToString(invariant) + " MB"
+                Id = e.Id, Date = e.Date, Name = e.Name, IsVideo = e.Kind != "Foto", Badge = e.Kind != "Foto" ? KindName(e) : e.Edited ? T("bearbeitet", "edited") : "",
+                Tip = e.Name + "\n" + KindName(e) + (e.Edited ? T(", bearbeitet", ", edited") : "") + ", " + Math.Round(e.Size / MB, 1).ToString(invariant) + " MB"
             }).ToArray());
         }
 
@@ -377,7 +430,7 @@ namespace PhotoImport
             List<string> before = devices.ConvertAll(d => d.Path);
             string selected = Selected == null ? null : Selected.Path;
             devices = PhoneDevice.All();
-            if (!string.IsNullOrEmpty(sourceFolder) && Directory.Exists(sourceFolder)) devices.Insert(0, new PhoneDevice { Name = "Testordner: " + sourceFolder, Path = sourceFolder });
+            if (!string.IsNullOrEmpty(sourceFolder) && Directory.Exists(sourceFolder)) devices.Insert(0, new PhoneDevice { Name = T("Testordner: ", "Test folder: ") + sourceFolder, Path = sourceFolder });
             List<string> paths = devices.ConvertAll(d => d.Path);
             if (auto && paths.SequenceEqual(before)) return;
 
@@ -394,14 +447,15 @@ namespace PhotoImport
             if (auto && selected != null && !stillThere) WhenFree(delegate { StartStep(Mode.Release, delegate { session.Release(); }); });
             if (devices.Count == 0)
             {
-                statusText.Text = "Kein Gerät gefunden.";
-                if (auto) stage.SetScene("attentive", "idle", "Gerät abgesteckt, bis bald!\nSobald es wieder da ist, melde ich mich.");
-                else stage.SetScene("thoughtful", "tilt", "Ich sehe noch kein Handy. Steck es an und entsperre es.\niPhone: \"Vertrauen\" antippen.\nAndroid: USB auf \"Dateiübertragung\" stellen.");
+                statusText.Text = T("Kein Gerät gefunden.", "No device found.");
+                if (auto) stage.SetScene("attentive", "idle", T("Gerät abgesteckt, bis bald!\nSobald es wieder da ist, melde ich mich.", "Device unplugged, see you soon!\nI'll let you know when it's back."));
+                else stage.SetScene("thoughtful", "tilt", T("Ich sehe noch kein Handy. Steck es an und entsperre es.\niPhone: \"Vertrauen\" antippen.\nAndroid: USB auf \"Dateiübertragung\" stellen.",
+                    "I can't see a phone yet. Plug it in and unlock it.\niPhone: tap \"Trust\".\nAndroid: set USB to \"File transfer\"."));
                 return;
             }
-            statusText.Text = Selected.Name + " erkannt.";
+            statusText.Text = Selected.Name + T(" erkannt.", " detected.");
             bool isNew = auto && added != null;
-            if (isNew) stage.SetScene("happy", "nod", "Da ist ja dein Gerät!\nIch schaue kurz nach, ob es entsperrt ist ...");
+            if (isNew) stage.SetScene("happy", "nod", T("Da ist ja dein Gerät!\nIch schaue kurz nach, ob es entsperrt ist ...", "There's your device!\nLet me check whether it's unlocked ..."));
             StartReadyCheck(isNew ? Reason.New : Reason.Start);
         }
 
@@ -413,8 +467,8 @@ namespace PhotoImport
             bool plugged = devices.Count == 0 && DeviceList.ApplePlugged();
             if (plugged && !applePlugged)
             {
-                statusText.Text = "iPhone angesteckt, Windows richtet es gerade ein ...";
-                stage.SetScene("happy", "nod", "Oh, ein iPhone! Einen Moment noch,\nWindows macht es gerade startklar.");
+                statusText.Text = T("iPhone angesteckt, Windows richtet es gerade ein ...", "iPhone plugged in, Windows is setting it up ...");
+                stage.SetScene("happy", "nod", T("Oh, ein iPhone! Einen Moment noch,\nWindows macht es gerade startklar.", "Oh, an iPhone! One moment,\nWindows is getting it ready."));
             }
             applePlugged = plugged;
         }
@@ -445,11 +499,11 @@ namespace PhotoImport
                 if (!relevant) return;
                 if (!current.Ready) { ShowLocked(); return; }
                 readyTimer.Stop();
-                statusText.Text = "Bereit.";
-                const string question = "\nVorschau ansehen oder gleich alles importieren?";
-                if (readyReason == Reason.Locked) stage.SetScene("happy", "nod", "Danke, jetzt sehe ich deine Fotos!" + question);
-                else if (readyReason == Reason.New) stage.SetScene("happy", "nod", "Da ist ja dein Gerät!" + question);
-                else stage.SetScene("wave", "wave", "Hallo! Ich bin Cosmo." + question);
+                statusText.Text = T("Bereit.", "Ready.");
+                string question = T("\nVorschau ansehen oder gleich alles ab deinem Startdatum importieren?", "\nLook at the preview or import everything since your start date?");
+                if (readyReason == Reason.Locked) stage.SetScene("happy", "nod", T("Danke, jetzt sehe ich deine Fotos!", "Thanks, now I can see your photos!") + question);
+                else if (readyReason == Reason.New) stage.SetScene("happy", "nod", T("Da ist ja dein Gerät!", "There's your device!") + question);
+                else stage.SetScene("wave", "wave", T("Hallo! Ich bin Cosmo.", "Hi! I'm Cosmo.") + question);
                 return;
             }
             if (path == null || hasPreview) { readyTimer.Stop(); return; }
@@ -465,12 +519,13 @@ namespace PhotoImport
             readyReason = Reason.Locked;
             if (Selected.IsApple == false)
             {
-                statusText.Text = "Gerät ist angeschlossen, gibt aber noch keine Fotos frei.";
-                stage.SetScene("thoughtful", "tilt", "Da ist ja dein Gerät! Bitte entsperre es und stelle USB auf \"Dateiübertragung\". Das geht in den Benachrichtigungen.");
+                statusText.Text = T("Gerät ist angeschlossen, gibt aber noch keine Fotos frei.", "The device is connected but does not share any photos yet.");
+                stage.SetScene("thoughtful", "tilt", T("Da ist ja dein Gerät! Bitte entsperre es und stelle USB auf \"Dateiübertragung\". Das geht in den Benachrichtigungen.",
+                    "There's your device! Please unlock it and set USB to \"File transfer\". You can do that in the notifications."));
                 return;
             }
-            statusText.Text = "Gerät ist angeschlossen, aber noch gesperrt.";
-            stage.SetScene("thoughtful", "tilt", "Da ist ja dein Gerät! Bitte entsperre es und tippe auf \"Vertrauen\", falls es fragt.");
+            statusText.Text = T("Gerät ist angeschlossen, aber noch gesperrt.", "The device is connected but still locked.");
+            stage.SetScene("thoughtful", "tilt", T("Da ist ja dein Gerät! Bitte entsperre es und tippe auf \"Vertrauen\", falls es fragt.", "There's your device! Please unlock it and tap \"Trust\" if it asks."));
         }
 
         // ---------- Große Ansicht ----------
@@ -507,7 +562,7 @@ namespace PhotoImport
             StopVideo();
             viewTile = tile;
             viewPath = null;
-            viewTitle.Text = tile.Name + "   ·   " + (tile.Date == null ? "ohne Datum" : tile.Date.Value.ToString("dddd, d. MMMM yyyy, HH:mm", german));
+            viewTitle.Text = tile.Name + "   ·   " + (tile.Date == null ? T("ohne Datum", "no date") : Texts.FullDate(tile.Date.Value) + ", " + tile.Date.Value.ToString("HH:mm", invariant));
             viewCheck.IsChecked = tile.IsChecked;
             viewImage.Source = tile.Image;          // kleines Bild, bis das große da ist
             viewImage.Visibility = Visibility.Visible;
@@ -517,7 +572,7 @@ namespace PhotoImport
             viewNext.IsEnabled = grid.Neighbour(tile, 1) != null;
             viewTime.Text = "";
             viewSeek.Value = 0;
-            ShowViewHint("Wird geladen ...");
+            ShowViewHint(T("Wird geladen ...", "Loading ..."));
             viewer.Visibility = Visibility.Visible;
             main.IsEnabled = false;
             stage.Visibility = Visibility.Hidden;       // Cosmo pausiert
@@ -552,14 +607,14 @@ namespace PhotoImport
             if (!viewPlayer.IsEnabled) return;
             if (play) viewVideo.Play(); else viewVideo.Pause();
             viewPlaying = play;
-            viewPlay.Content = play ? "Pause" : "Abspielen";
+            viewPlay.Content = play ? "Pause" : T("Abspielen", "Play");
         }
 
         // Der Hintergrund-Thread hat eine Datei bereitgestellt.
         void ShowView(ViewResult view)
         {
             if (viewTile == null || view.Id != viewTile.Id) return;
-            if (view.Error != null) { ShowViewHint("Das Gerät hat diese Datei nicht herausgegeben: " + view.Error); return; }
+            if (view.Error != null) { ShowViewHint(T("Das Gerät hat diese Datei nicht herausgegeben: ", "The device did not hand over this file: ") + view.Error); return; }
             viewPath = view.Path;
             viewOpen.IsEnabled = true;
             if (viewTile.IsVideo)
@@ -569,7 +624,7 @@ namespace PhotoImport
                 viewVideo.Play();
             }
             else if (view.Picture != null) { viewImage.Source = view.Picture; ShowViewHint(""); }
-            else ShowViewHint("Windows kann dieses Format hier nicht anzeigen. \"Mit Windows öffnen\" versucht es mit einem anderen Programm.");
+            else ShowViewHint(T("Windows kann dieses Format hier nicht anzeigen. \"Mit Windows öffnen\" versucht es mit einem anderen Programm.", "Windows cannot show this format here. \"Open with Windows\" tries another program."));
         }
 
         void UpdateViewer()
@@ -578,7 +633,7 @@ namespace PhotoImport
             {
                 ViewProgress loading = state.ViewProgress;
                 if (loading.Id == viewTile.Id && loading.Size > 20 * MB)
-                    ShowViewHint("Wird geladen ... " + Math.Min(99, 100 * loading.BytesDone / loading.Size) + " %");
+                    ShowViewHint(T("Wird geladen ... ", "Loading ... ") + Math.Min(99, 100 * loading.BytesDone / loading.Size) + " %");
             }
             else if (viewPlayer.IsEnabled)
             {
@@ -591,7 +646,7 @@ namespace PhotoImport
             else if (viewFailedAt != null && (DateTime.Now - viewFailedAt.Value).TotalSeconds > 2)
             {
                 viewFailedAt = null;
-                ShowViewHint("Windows kann dieses Video hier nicht abspielen. \"Mit Windows öffnen\" versucht es mit einem anderen Programm.");
+                ShowViewHint(T("Windows kann dieses Video hier nicht abspielen. \"Mit Windows öffnen\" versucht es mit einem anderen Programm.", "Windows cannot play this video here. \"Open with Windows\" tries another program."));
             }
         }
 
@@ -652,26 +707,27 @@ namespace PhotoImport
             settings.StartDate = dateBox.SelectedDate ?? settings.StartDate;
             settings.IncludeVideos = videoBox.IsChecked == true;
             settings.IncludeLiveVideos = liveBox.IsChecked == true;
-            settings.OnlyEdited = editedBox.IsChecked == true;
+            settings.Edits = (Edits)editsBox.SelectedIndex;
+            settings.Cosmo = cosmoModes[cosmoBox.SelectedIndex];
             settings.MonthFolders = monthBox.IsChecked == true;
             settings.OpenFolder = openBox.IsChecked == true;
-            settings.Theme = (string)themeBox.SelectedItem;
+            settings.Theme = ThemeName;
             try { settings.Save(settingsPath); }
-            catch (Exception error) { Log("Einstellungen konnten nicht gespeichert werden: " + error.Message); }
+            catch (Exception error) { Log(T("Einstellungen konnten nicht gespeichert werden: ", "The settings could not be saved: ") + error.Message); }
         }
 
         // Prüft die Eingaben, merkt sie sich und liefert die Suchangaben (null bei Fehler).
         Search GetSearch()
         {
             string target = FolderText(targetBox);
-            if (target.Length == 0 || !Path.IsPathRooted(target)) { Warn("Bitte einen vollständigen Zielordner angeben, z. B. E:\\Fotos."); return null; }
-            if (dateBox.SelectedDate == null) { Warn("Bitte ein gültiges Startdatum angeben."); return null; }
-            if (endBox.SelectedDate < dateBox.SelectedDate) { Warn("Das Enddatum liegt vor dem Startdatum."); return null; }
+            if (target.Length == 0 || !Path.IsPathRooted(target)) { Warn(T("Bitte einen vollständigen Zielordner angeben, z. B. E:\\Fotos.", "Please enter a complete destination folder, e.g. E:\\Photos.")); return null; }
+            if (dateBox.SelectedDate == null) { Warn(T("Bitte ein gültiges Startdatum angeben.", "Please enter a valid start date.")); return null; }
+            if (endBox.SelectedDate < dateBox.SelectedDate) { Warn(T("Das Enddatum liegt vor dem Startdatum.", "The end date is before the start date.")); return null; }
             SaveOptions();
             return new Search
             {
                 SourcePath = Selected.Path, TargetFolder = target, StartDate = dateBox.SelectedDate.Value, EndDate = endBox.SelectedDate,
-                IncludeVideos = settings.IncludeVideos, IncludeLiveVideos = settings.IncludeLiveVideos, OnlyEdited = settings.OnlyEdited
+                IncludeVideos = settings.IncludeVideos, IncludeLiveVideos = settings.IncludeLiveVideos, Edits = settings.Edits
             };
         }
 
@@ -705,7 +761,7 @@ namespace PhotoImport
             double seconds = (DateTime.Now - copyStartedAt.Value).TotalSeconds;
             if (seconds < 2 || state.BytesDone < MB) return "";
             double speed = state.BytesDone / seconds, rest = Math.Max(0, (state.BytesTotal - state.BytesDone) / speed);
-            return "   ·   " + Math.Round(speed / MB) + " MB/s, noch " + (rest < 60 ? "unter 1 Minute" : "etwa " + Math.Ceiling(rest / 60) + " Minuten");
+            return "   ·   " + Math.Round(speed / MB) + " MB/s, " + (rest < 60 ? T("noch unter 1 Minute", "less than 1 minute left") : T("noch etwa " + Math.Ceiling(rest / 60) + " Minuten", "about " + Math.Ceiling(rest / 60) + " minutes left"));
         }
 
         void UpdateScene()
@@ -714,20 +770,25 @@ namespace PhotoImport
             {
                 stage.Progress = ImportedShare;
                 int rest = state.Total - state.Position;
-                stage.SetScene("progress", "nod", rest <= 3 ? "Gleich geschafft!" : state.Position > state.Total / 2.0 ? "Mehr als die Hälfte!\nNoch " + rest + "." : state.Position + " von " + state.Total + " sind drüben.");
+                stage.SetScene("progress", "nod", rest <= 3 ? T("Gleich geschafft!", "Almost there!")
+                    : state.Position > state.Total / 2.0 ? T("Mehr als die Hälfte!\nNoch " + rest + ".", "More than half!\n" + rest + " to go.")
+                    : T(state.Position + " von " + state.Total + " sind drüben.", state.Position + " of " + state.Total + " are across."));
                 return;
             }
             double seconds = (DateTime.Now - startedAt).TotalSeconds;
-            if (seconds > 10 && (int)(seconds / 8) % 2 == 1) stage.SetScene("rest", "breathe", "Beim ersten Mal lässt sich das Handy Zeit.\nIch trinke kurz einen Kakao.");
-            else stage.SetScene("focus", "tilt", "Ich schaue mal, was es Neues gibt ...\n" + state.Found + " Dateien gesichtet");
+            if (seconds > 10 && (int)(seconds / 8) % 2 == 1) stage.SetScene("rest", "breathe", T("Beim ersten Mal lässt sich das Handy Zeit.\nIch trinke kurz einen Kakao.", "The phone takes its time on the first run.\nI'll have a quick cocoa."));
+            else stage.SetScene("focus", "tilt", T("Ich schaue mal, was es Neues gibt ...\n" + state.Found + " Dateien gesichtet", "Let me see what's new ...\n" + state.Found + " files spotted"));
         }
 
         void LogSkipped(ImportState s)
         {
-            if (s.LiveSkipped > 0) Log(s.LiveSkipped + " kurze Videos von Live Photos ausgelassen");
-            if (s.OriginalsSkipped > 0) Log(s.OriginalsSkipped + " Originale ausgelassen, weil es eine bearbeitete Fassung gibt");
-            if (s.SkippedFolders > 0) Log(s.SkippedFolders + " Monatsordner außerhalb des Zeitraums übersprungen");
-            if (s.Unreadable > 0) Log("ACHTUNG: " + s.Unreadable + " Dateien gibt das Gerät per USB nicht heraus, sie fehlen im Import. Was hilft, steht in der README.");
+            if (s.LiveSkipped > 0) Log(s.LiveSkipped + T(" kurze Videos von Live Photos ausgelassen", " short videos of Live Photos left out"));
+            if (s.OriginalsSkipped > 0) Log(s.OriginalsSkipped + T(" Originale ausgelassen, weil es eine bearbeitete Fassung gibt", " originals left out because there is an edited version"));
+            if (s.EditsSkipped > 0) Log(s.EditsSkipped + T(" bearbeitete Fassungen ausgelassen, weil es das Original gibt", " edited versions left out because the original exists"));
+            if (s.SkippedFolders > 0) Log(s.SkippedFolders + T(" Monatsordner außerhalb des Zeitraums übersprungen", " monthly folders outside the period skipped"));
+            if (s.Unreadable > 0)
+                Log(T("ACHTUNG: " + s.Unreadable + " Dateien gibt das Gerät per USB nicht heraus, sie fehlen im Import. Was hilft, steht in der README.",
+                    "WARNING: The device does not hand over " + s.Unreadable + " files via USB, they are missing from the import. See README.en.md for what helps."));
         }
 
         void OnTick()
@@ -751,7 +812,7 @@ namespace PhotoImport
             }
             if (Locked)
             {
-                statusText.Text = s.Cancel ? "Wird nach der aktuellen Datei beendet ..." : s.Total > 0 ? s.Status + RestText() : s.Status;
+                statusText.Text = s.Cancel ? T("Wird nach der aktuellen Datei beendet ...", "Stopping after the current file ...") : s.Total > 0 ? s.Status + RestText() : s.Status;
                 if (s.Total > 0)
                 {
                     progress.IsIndeterminate = false;
@@ -785,13 +846,13 @@ namespace PhotoImport
             if (closing) { window.Close(); return; }
             if (s.Error != null)
             {
-                Log("FEHLER: " + s.Error);
-                statusText.Text = "Fehler: " + s.Error;
-                stage.SetScene("comfort", "breathe", "Ohje, das hat nicht geklappt.\nWas schon kopiert ist, bleibt erhalten.");
+                Log(T("FEHLER: ", "ERROR: ") + s.Error);
+                statusText.Text = T("Fehler: ", "Error: ") + s.Error;
+                stage.SetScene("comfort", "breathe", T("Ohje, das hat nicht geklappt.\nWas schon kopiert ist, bleibt erhalten.", "Oh dear, that didn't work.\nWhatever is already copied stays safe."));
                 // Womöglich inzwischen gesperrt: melden, sobald das Gerät wieder Ordner zeigt.
-                if (s.Error.StartsWith("Keine Fotos gefunden", StringComparison.Ordinal))
+                if (s.NothingVisible)
                 {
-                    stage.SetScene("thoughtful", "tilt", "Ich sehe keine Fotos. Ist dein Gerät gesperrt?\nEntsperre es, dann melde ich mich.");
+                    stage.SetScene("thoughtful", "tilt", T("Ich sehe keine Fotos. Ist dein Gerät gesperrt?\nEntsperre es, dann melde ich mich.", "I can't see any photos. Is your device locked?\nUnlock it and I'll let you know."));
                     StartReadyCheck(Reason.Locked);
                 }
             }
@@ -803,13 +864,13 @@ namespace PhotoImport
 
         void CompleteScan(StepState s)
         {
-            if (s.Cancel) { statusText.Text = "Abgebrochen."; stage.SetScene("attentive", "idle", "Alles klar, ich warte."); return; }
+            if (s.Cancel) { statusText.Text = T("Abgebrochen.", "Cancelled."); stage.SetScene("attentive", "idle", T("Alles klar, ich warte.", "All right, I'll wait.")); return; }
             LogSkipped(s);
-            statusText.Text = s.Items.Count + " neue Dateien gefunden, " + s.AlreadyThere + " schon importiert";
+            statusText.Text = s.Items.Count + T(" neue Dateien gefunden, ", " new files found, ") + s.AlreadyThere + T(" schon importiert", " already imported");
             Log(statusText.Text);
-            if (s.Items.Count == 0) { stage.SetScene("happy", "idle", "Nichts Neues, alles ist schon da!"); return; }
+            if (s.Items.Count == 0) { stage.SetScene("happy", "idle", T("Nichts Neues, alles ist schon da!", "Nothing new, everything is already here!")); return; }
             ShowPreview(s.Items);
-            stage.SetScene("ready", "nod", s.Items.Count + " neue Dateien! Klick auf alles, was hierbleiben soll. Ein Doppelklick zeigt es groß.");
+            stage.SetScene("ready", "nod", s.Items.Count + T(" neue Dateien! Klick auf alles, was hierbleiben soll. Ein Doppelklick zeigt es groß.", " new files! Click everything you don't want to copy. Double-click for a large view."));
             StartPictures();
         }
 
@@ -817,18 +878,19 @@ namespace PhotoImport
         {
             LogSkipped(s);
             UpdateTargetHint();
-            statusText.Text = (s.Error != null ? "Fehler" : s.Cancel ? "Abgebrochen" : "Fertig") + ": " + s.Imported + " importiert, " + s.AlreadyThere + " schon vorhanden, "
-                + s.TooOld + " zu alt, " + (s.TooNew > 0 ? s.TooNew + " zu neu, " : "") + s.Failed + " fehlgeschlagen";
+            statusText.Text = (s.Error != null ? T("Fehler", "Error") : s.Cancel ? T("Abgebrochen", "Cancelled") : T("Fertig", "Done")) + ": "
+                + s.Imported + T(" importiert, ", " imported, ") + s.AlreadyThere + T(" schon vorhanden, ", " already there, ") + s.TooOld + T(" zu alt, ", " too old, ")
+                + (s.TooNew > 0 ? s.TooNew + T(" zu neu, ", " too new, ") : "") + s.Failed + T(" fehlgeschlagen", " failed");
             Log(statusText.Text);
             if (openBox.IsChecked == true && s.Imported > 0 && s.Error == null && !s.Cancel)
                 // Mit Schrägstrich am Ende ist eindeutig der Ordner gemeint
-                try { using (Process.Start(FolderText(targetBox).TrimEnd('\\') + "\\")) { } } catch (Exception error) { Log("Der Zielordner ließ sich nicht öffnen: " + error.Message); }
+                try { using (Process.Start(FolderText(targetBox).TrimEnd('\\') + "\\")) { } } catch (Exception error) { Log(T("Der Zielordner ließ sich nicht öffnen: ", "The destination folder could not be opened: ") + error.Message); }
 
             if (s.Error != null) { }        // Cosmo tröstet schon
-            else if (s.Cancel) stage.SetScene("attentive", "idle", "Abgebrochen. " + s.Imported + " sind schon drüben,\nden Rest holen wir später.");
-            else if (s.Failed > 0) stage.SetScene("comfort", "breathe", s.Imported + " importiert, aber " + s.Failed + " wollten nicht. Details stehen unten.");
-            else if (s.Imported > 0) { stage.SetScene("celebrate", "party", "Geschafft! " + s.Imported + " Dateien sind sicher auf dem PC."); stage.Party(); }
-            else stage.SetScene("happy", "idle", "Nichts Neues, alles ist schon da!");
+            else if (s.Cancel) stage.SetScene("attentive", "idle", T("Abgebrochen. " + s.Imported + " sind schon drüben,\nden Rest holen wir später.", "Cancelled. " + s.Imported + " are already across,\nwe'll get the rest later."));
+            else if (s.Failed > 0) stage.SetScene("comfort", "breathe", T(s.Imported + " importiert, aber " + s.Failed + " wollten nicht. Details stehen unten.", s.Imported + " imported, but " + s.Failed + " refused. See the details below."));
+            else if (s.Imported > 0) { stage.SetScene("celebrate", "party", T("Geschafft! " + s.Imported + " Dateien sind sicher auf dem PC.", "Done! " + s.Imported + " files are safely on your PC.")); stage.Party(); }
+            else stage.SetScene("happy", "idle", T("Nichts Neues, alles ist schon da!", "Nothing new, everything is already here!"));
             if (!hasPreview) return;
             grid.RemoveDone();
             if (grid.Count > 0 && s.Error == null) StartPictures();
@@ -840,15 +902,15 @@ namespace PhotoImport
         {
             string target = FolderText(targetBox);
             DateTime? last = target.Length > 0 && Path.IsPathRooted(target) ? ImportLog.LastImport(target) : null;
-            if (last == null) { stage.SetScene("thoughtful", "tilt", "In diesen Ordner habe ich noch nichts importiert.\nBitte wähle ein Startdatum."); return; }
+            if (last == null) { stage.SetScene("thoughtful", "tilt", T("In diesen Ordner habe ich noch nichts importiert.\nBitte wähle ein Startdatum.", "I haven't imported anything into this folder yet.\nPlease pick a start date.")); return; }
             endBox.SelectedDate = null;
             dateBox.SelectedDate = last.Value.Date;
-            stage.SetScene("ready", "nod", "Weiter ab " + last.Value.ToString("d. MMMM", german) + ". Was von dem Tag schon da ist, lasse ich aus.");
+            stage.SetScene("ready", "nod", T("Weiter ab " + Texts.DayAndMonth(last.Value) + ". Was von dem Tag schon da ist, lasse ich aus.", "Continuing from " + Texts.DayAndMonth(last.Value) + ". I'll skip what is already here from that day."));
         }
 
         void SelectArchive()
         {
-            string folder = PickFolder("Ordner mit deinen vorhandenen Fotos auswählen", archiveBox);
+            string folder = PickFolder(T("Ordner mit deinen vorhandenen Fotos auswählen", "Choose the folder with your existing photos"), archiveBox);
             if (folder != null) { archiveBox.Text = folder; SaveOptions(); }
         }
 
@@ -857,23 +919,33 @@ namespace PhotoImport
             if (FolderText(archiveBox).Length == 0) SelectArchive();
             string archive = FolderText(archiveBox);
             if (archive.Length == 0) return;
-            if (!Path.IsPathRooted(archive) || !Directory.Exists(archive)) { Warn("Den Ordner deiner Sammlung gibt es nicht: " + archive); return; }
+            if (!Path.IsPathRooted(archive) || !Directory.Exists(archive)) { Warn(T("Den Ordner deiner Sammlung gibt es nicht: ", "The folder of your collection does not exist: ") + archive); return; }
             NewestPhoto newest;
             Mouse.OverrideCursor = Cursors.Wait;
             try { newest = NewestPhoto.Find(archive); }
-            catch (Exception error) { Log("FEHLER beim Lesen der Sammlung: " + error.Message); return; }
+            catch (Exception error) { Log(T("FEHLER beim Lesen der Sammlung: ", "ERROR while reading the collection: ") + error.Message); return; }
             finally { Mouse.OverrideCursor = null; }
-            if (newest == null) { stage.SetScene("thoughtful", "tilt", "In deiner Sammlung finde ich kein Foto mit Aufnahmedatum.\nBitte wähle ein Startdatum."); return; }
+            if (newest == null) { stage.SetScene("thoughtful", "tilt", T("In deiner Sammlung finde ich kein Foto mit Aufnahmedatum.\nBitte wähle ein Startdatum.", "I can't find a photo with a capture date in your collection.\nPlease pick a start date.")); return; }
             endBox.SelectedDate = null;
             dateBox.SelectedDate = newest.Date.Date;
             SaveOptions();
             string root = Path.GetFullPath(archive);
             string name = newest.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? newest.Path.Substring(root.Length).TrimStart('\\') : newest.Path;
-            Log("Neuestes Foto der Sammlung: " + name + ", aufgenommen am " + newest.Date.ToString("dd.MM.yyyy HH:mm", german));
-            stage.SetScene("ready", "nod", "Dein neuestes Foto ist vom " + newest.Date.ToString("d. MMMM yyyy", german) + ".\nAb diesem Tag suche ich.");
+            Log(T("Neuestes Foto der Sammlung: ", "Newest photo in the collection: ") + name + T(", aufgenommen am ", ", taken on ") + Texts.ShortDate(newest.Date) + newest.Date.ToString(" HH:mm", invariant));
+            stage.SetScene("ready", "nod", T("Dein neuestes Foto ist vom " + Texts.LongDate(newest.Date) + ".\nAb diesem Tag suche ich.", "Your newest photo is from " + Texts.LongDate(newest.Date) + ".\nI'll search from that day on."));
         }
 
         // ---------- Fenster ----------
+
+        void ChangeLanguage()
+        {
+            string language = languages[languageBox.SelectedIndex];
+            if (closing || language == (Texts.English ? "en" : "de")) return;
+            settings.Language = language;
+            reopen = true;
+            place = window.RestoreBounds;
+            window.Close();
+        }
 
         void ClearTaskbarError()
         {
@@ -890,7 +962,7 @@ namespace PhotoImport
             e.Cancel = true;
             state.Cancel = true;
             closing = true;
-            statusText.Text = "Wird nach der aktuellen Datei geschlossen ...";
+            statusText.Text = T("Wird nach der aktuellen Datei geschlossen ...", "Closing after the current file ...");
         }
     }
 }

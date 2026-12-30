@@ -1,5 +1,15 @@
 ﻿# Änderungen
 
+## 1.2.0
+
+- Bearbeitete Fotos: Auswahl zwischen beiden Fassungen, nur der neuen oder nur dem Original (bisher ein Häkchen, die Einstellung wird übernommen)
+- Oberfläche komplett auf Englisch, umschaltbar oben rechts. Ohne eigene Wahl gilt die Sprache von Windows.
+- Cosmo lässt sich beruhigen oder ausschalten, seine Hinweise bleiben sichtbar
+- Der Knopf „Alles importieren“ nennt jetzt den Zeitraum, zum Beispiel „Alles ab 01.12.2026 importieren“
+- Englische Anleitung in `README.en.md`
+
+*English: choose which version of edited photos to copy, complete English interface, calmer or no Cosmo, and the import button now names the chosen period.*
+
 ## 1.1.0
 
 - PhotoImport ist jetzt ein fertig übersetztes Programm. Bisher startete die exe PowerShell-Skripte, was manche Virenscanner womöglich für verdächtig halten.

@@ -273,7 +273,6 @@ namespace PhotoImport
         void Layout()
         {
             columns = Columns();
-            CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
             List<TileRow> rows = new List<TileRow>();
             for (int i = 0; i < tiles.Count; )
             {
@@ -281,7 +280,7 @@ namespace PhotoImport
                 DateTime? day = DayOf(tiles[i]);
                 while (end < tiles.Count && DayOf(tiles[end]) == day) end++;
                 List<Tile> group = tiles.GetRange(i, end - i);
-                string title = (day == null ? "Ohne Datum" : day.Value.ToString("dddd, d. MMMM yyyy", german)) + "  ·  " + group.Count;
+                string title = (day == null ? Texts.T("Ohne Datum", "No date") : Texts.FullDate(day.Value)) + "  ·  " + group.Count;
                 for (int k = 0; k < group.Count; k += columns)
                     rows.Add(new TileRow { Title = k == 0 ? title : null, Day = group, Tiles = group.GetRange(k, Math.Min(columns, group.Count - k)).ToArray() });
                 i = end;
@@ -308,7 +307,22 @@ namespace PhotoImport
         }
 
         const double Tall = 106;
-        public bool TextOnly { get; set; }      // nur die Meldung zeigen, wenn für Cosmo kein Platz ist
+        // Nur die Meldung zeigen, wenn Cosmo ausgeschaltet oder für ihn kein Platz ist. Dann wird auch nichts bewegt.
+        public bool TextOnly
+        {
+            get { return textOnly; }
+            set
+            {
+                if (value == textOnly) return;
+                textOnly = value;
+                act = null; photos.Clear(); particles.Clear();
+                bubbleText = sceneText;
+                Attach();
+                InvalidateVisual();
+            }
+        }
+        bool textOnly;
+        public bool Calm { get; set; }          // Cosmo steht ruhig, wechselt nur die Pose
         // Die Bilder zeigen Cosmo verschieden groß. Je Pose: Maßstab (aus Gesichts- und Körperhöhe gemessen)
         // und Gesichtsmitte in Pixeln, damit Größe und Standort beim Posenwechsel gleich bleiben.
         static readonly Dictionary<string, double[]> Fit = new Dictionary<string, double[]>
@@ -324,7 +338,7 @@ namespace PhotoImport
         readonly List<Particle> particles = new List<Particle>();
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         readonly Random random = new Random();
-        readonly bool calm = !SystemParameters.ClientAreaAnimation;     // Windows-Einstellung "Animationseffekte"
+        bool calm { get { return Calm || !SystemParameters.ClientAreaAnimation; } }     // auch laut Windows-Einstellung "Animationseffekte"
 
         // Vorgabe von außen
         string scenePose = "wave", sceneMotion = "wave", sceneText = "";
@@ -349,11 +363,13 @@ namespace PhotoImport
             ClipToBounds = true;
             SetTheme("#EDF2F6", "#D6E2EE", "#B4C5D4", "#FFFFFF", "#344656", false);
             // Nur zeichnen, solange Cosmo zu sehen ist. Das hält die große Ansicht flott.
-            IsVisibleChanged += delegate
-            {
-                CompositionTarget.Rendering -= OnFrame;
-                if (IsVisible) CompositionTarget.Rendering += OnFrame;
-            };
+            IsVisibleChanged += delegate { Attach(); };
+        }
+
+        void Attach()
+        {
+            CompositionTarget.Rendering -= OnFrame;
+            if (IsVisible && !textOnly) CompositionTarget.Rendering += OnFrame;
         }
 
         // Fortschritt 0..1 während des Imports, sonst -1.
@@ -373,6 +389,7 @@ namespace PhotoImport
             floorPen = new Pen(floorBrush, 2); floorPen.Freeze();
             bubblePen = new Pen(floorBrush, 1); bubblePen.Freeze();
             dark = isDark;
+            InvalidateVisual();
         }
 
         // Die Startpose sofort, alle anderen im Hintergrund, damit das Fenster schneller erscheint.
@@ -440,16 +457,18 @@ namespace PhotoImport
                 nextAct = now + 7 + random.NextDouble() * 4;
             }
             scenePose = pose; sceneMotion = motion; sceneText = text ?? "";
+            if (textOnly && bubbleText != sceneText) { bubbleText = sceneText; InvalidateVisual(); }
         }
 
         // Ein Foto fliegt vom Gerät in den Ordner.
         public void Toss(ImageSource picture)
         {
-            if (photos.Count < 8) photos.Add(new Photo { Picture = picture, Start = now, Spin = random.Next(-30, 31), Arc = 0.75 + random.NextDouble() * 0.35 });
+            if (photos.Count < 8 && !calm && !textOnly) photos.Add(new Photo { Picture = picture, Start = now, Spin = random.Next(-30, 31), Arc = 0.75 + random.NextDouble() * 0.35 });
         }
 
         public void Party()
         {
+            if (calm || textOnly) return;
             string[] colors = { "#F6C343", "#6495ED", "#FA8072", "#3CB371", "#DA70D6" };
             for (int i = 0; i < 90; i++)
                 particles.Add(new Particle
@@ -493,11 +512,11 @@ namespace PhotoImport
             nextAct = now + 8;
             switch (clicks % 5)
             {
-                case 1: Jump(300); Do(new Act("happy", "nod", 1.6, "Hihi!")); break;
-                case 2: Do(new Act("self-compassion", "breathe", 2.2, "Ich mag dich auch!")); Sparkle("♥", 6, "#F27C8D"); break;
-                case 3: Jump(380); turnSpeed = 720; Do(new Act("celebrate", "nod", 1.6, "Salto!")); break;
-                case 4: Do(new Act("remind", "tilt", 2, "Ich arbeite hier, weißt du?")); break;
-                default: Jump(260); Sparkle("✦", 8, "#F6C343"); Do(new Act("celebrate", "party", 2, "Juhu!")); break;
+                case 1: Jump(300); Do(new Act("happy", "nod", 1.6, Texts.T("Hihi!", "Hee hee!"))); break;
+                case 2: Do(new Act("self-compassion", "breathe", 2.2, Texts.T("Ich mag dich auch!", "I like you too!"))); Sparkle("♥", 6, "#F27C8D"); break;
+                case 3: Jump(380); turnSpeed = 720; Do(new Act("celebrate", "nod", 1.6, Texts.T("Salto!", "Somersault!"))); break;
+                case 4: Do(new Act("remind", "tilt", 2, Texts.T("Ich arbeite hier, weißt du?", "I'm working here, you know?"))); break;
+                default: Jump(260); Sparkle("✦", 8, "#F6C343"); Do(new Act("celebrate", "party", 2, Texts.T("Juhu!", "Yippee!"))); break;
             }
         }
 
@@ -531,10 +550,17 @@ namespace PhotoImport
                 || sceneMotion == "party" || time - poseSince < 0.4 || time - bubbleSince < 0.4;
             Window window = Window.GetWindow(this);
             bool background = window != null && !window.IsActive && progress < 0;
-            if (dt < (background ? 0.03 : moving ? 0.004 : 0.0105) || !IsVisible || ActualWidth < 50) return;
+            if (dt < (background || calm ? 0.03 : moving ? 0.004 : 0.0105) || !IsVisible || ActualWidth < 50) return;
             if (window != null && window.WindowState == WindowState.Minimized) return;
             now = time;
             PlanLife();
+
+            if (calm)
+            {
+                // Keine Sprünge, Drehungen und fliegenden Teile
+                height = rise = squash = squashSpeed = turn = turnSpeed = 0;
+                photos.Clear(); particles.Clear();
+            }
 
             // Laufen: sanft beschleunigen und abbremsen
             double target = progress >= 0 ? 130 + progress * (ActualWidth - 270) : double.IsNaN(strollTo) ? Home : strollTo;
@@ -542,6 +568,7 @@ namespace PhotoImport
             double wish = Math.Max(-limit, Math.Min(limit, distance * 4));
             speed += (wish - speed) * Math.Min(1, dt * 9);
             x += speed * dt;
+            if (calm) { x = target; speed = 0; }
             bool walking = Math.Abs(speed) > 14;
             if (walking)
             {
@@ -633,19 +660,20 @@ namespace PhotoImport
 
         void DrawSky(DrawingContext dc, double w, double h)
         {
+            double time = calm ? 0 : now;
             if (dark)
                 for (int i = 0; i < 34; i++)
                 {
                     // Feste Sternpositionen, die leicht funkeln
                     double sx = (i * 197.3 + 40) % w, sy = (i * 61.7 + 12) % (h - 45);
-                    dc.PushOpacity(0.25 + 0.45 * (0.5 + 0.5 * Math.Sin(now * (0.6 + i % 5 * 0.25) + i)));
+                    dc.PushOpacity(0.25 + 0.45 * (0.5 + 0.5 * Math.Sin(time * (0.6 + i % 5 * 0.25) + i)));
                     dc.DrawEllipse(starBrush, null, new Point(sx, sy), i % 6 == 0 ? 1.7 : 1, i % 6 == 0 ? 1.7 : 1);
                     dc.Pop();
                 }
             else
                 for (int i = 0; i < 4; i++)
                 {
-                    double cx = (i * 310 + now * (5 + i * 1.5)) % (w + 160) - 80, cy = 22 + i * 37 % 50;
+                    double cx = (i * 310 + time * (5 + i * 1.5)) % (w + 160) - 80, cy = 22 + i * 37 % 50;
                     dc.PushOpacity(0.55);
                     dc.DrawEllipse(starBrush, null, new Point(cx, cy), 26, 8);
                     dc.DrawEllipse(starBrush, null, new Point(cx - 9, cy - 6), 12, 9);

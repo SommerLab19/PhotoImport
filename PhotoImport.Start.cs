@@ -54,14 +54,16 @@ static class Program
                 string name = args[i].ToLowerInvariant(), value = i + 1 < args.Length ? args[i + 1] : null;
                 if (name == "-sourcefolder" && value != null) sourceFolder = value;
                 else if (name == "-settingspath" && value != null) settingsPath = value;
-                else throw new ArgumentException("Unbekannte Angabe: " + args[i]);
+                else throw new ArgumentException(Texts.T("Unbekannte Angabe: ", "Unknown option: ") + args[i]);
             }
-            new ImportWindow(sourceFolder, settingsPath).Run();
+            // Nach einem Sprachwechsel öffnet sich das Fenster neu.
+            ImportWindow window = null;
+            do window = new ImportWindow(sourceFolder, settingsPath, window); while (window.Run());
             return 0;
         }
         catch (Exception error)
         {
-            MessageBox.Show(error.Message, "PhotoImport konnte nicht starten", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(error.Message, Texts.T("PhotoImport konnte nicht starten", "PhotoImport could not start"), MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
         finally { GC.KeepAlive(single); }

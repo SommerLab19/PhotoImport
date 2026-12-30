@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $app = Split-Path $PSScriptRoot
 $program = [Reflection.Assembly]::LoadFrom("$app\PhotoImport.exe")
 . (Join-Path $PSScriptRoot 'Programm.ps1')
+[PhotoImport.Texts]::Use('de')      # die Tests vergleichen deutsche Meldungen, auch auf einem englischen Windows
 $script:failed = 0
 $latin1 = [Text.Encoding]::GetEncoding(28591)
 $root = Join-Path ([IO.Path]::GetTempPath()) ('PhotoImportTest-' + [guid]::NewGuid().ToString('N'))
@@ -32,9 +33,9 @@ function Write-Photo([string]$Path, [string]$Date, [datetime]$FileDate, [bool]$B
 }
 function Set-FileDate($Path, $Date) { [IO.File]::SetCreationTime($Path, $Date); [IO.File]::SetLastWriteTime($Path, $Date) }
 function New-Atom([string]$Type, [byte[]]$Body) { [byte[]]((BE32 ($Body.Length + 8)) + $latin1.GetBytes($Type) + $Body) }
-function Import([datetime]$Start, [bool]$Videos = $true, [bool]$Live = $false, [bool]$OnlyEdited = $false, [bool]$Months = $false) {
+function Import([datetime]$Start, [bool]$Videos = $true, [bool]$Live = $false, [string]$Edits = 'Both', [bool]$Months = $false) {
     $state = New-ImportState
-    Invoke-PhotoImport -SourcePath $phone -TargetFolder $target -StartDate $Start -IncludeVideos $Videos -IncludeLiveVideos $Live -OnlyEdited $OnlyEdited -MonthFolders $Months -State $state
+    Invoke-PhotoImport -SourcePath $phone -TargetFolder $target -StartDate $Start -IncludeVideos $Videos -IncludeLiveVideos $Live -Edits $Edits -MonthFolders $Months -State $state
     $state.Messages.ToArray() | Write-Host
     $state
 }
@@ -109,12 +110,22 @@ try {
     Write-Photo "$b\IMG_0100.HEIC" '2026:12:11 10:00:00' ([datetime]'2026-12-11 10:00')   # anderer Ordner, keine Bearbeitung
     function Files { (Get-ChildItem -LiteralPath $target -Recurse -File | Where-Object Extension -ne '.txt' | ForEach-Object { $_.FullName.Substring($target.Length + 1) } | Sort-Object) -join ' ' }
 
-    $s = Import '2026-11-01' $true $false $true $true
+    $s = Import '2026-11-01' $true $false 'EditedOnly' $true
     Assert-Equal '2 1' "$($s.LiveSkipped) $($s.OriginalsSkipped)" 'Live-Videos und Originale ausgelassen'
     Assert-Equal ('2026-11\2026-11-20_08-00-00_IMG_0101.HEIC 2026-11\2026-11-20_11-00-00_IMG_0101.MOV ' +
         '2026-12\2026-12-10_10-00-00_IMG_E0100.JPG 2026-12\2026-12-11_10-00-00_IMG_0100.HEIC') (Files) 'Monatsordner, nur bearbeitete Fassung'
-    $s = Import '2026-11-01' $false $true $false $true
+    $s = Import '2026-11-01' $false $true 'Both' $true
     Assert-Equal '3/3/0/0' (Summary $s) 'Häkchen später gesetzt: Live-Videos und Original kommen nach'
+
+    # Nur Originale. Eine Bearbeitung ohne Original auf dem Gerät bleibt, sonst fehlte das Bild ganz.
+    Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
+    Write-Photo "$a\IMG_E0150.JPG" '2026:12:10 11:00:00' $live                                      # Original fehlt
+    Write-Photo "$a\IMG_0160.HEIC" '2026:05:01 10:00:00' ([datetime]'2026-05-01 10:00')             # Original vor dem Zeitraum
+    Write-Photo "$a\IMG_E0160.JPG" '2026:12:10 12:00:00' $live
+    $s = Import '2026-12-01' $true $true 'OriginalOnly'
+    Assert-Equal '2026-12-10_10-00-00_IMG_0100.HEIC 2026-12-10_10-00-02_IMG_0100.MOV 2026-12-10_11-00-00_IMG_E0150.JPG 2026-12-11_10-00-00_IMG_0100.HEIC' (Files) 'Nur Originale'
+    Assert-Equal '3 0' "$($s.EditsSkipped) $($s.OriginalsSkipped)" 'Ausgelassene Bearbeitungen gezählt'
+    Remove-Item "$a\IMG_E0150.JPG", "$a\IMG_0160.HEIC", "$a\IMG_E0160.JPG"
 
     Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
     $state = New-ImportState
@@ -210,12 +221,35 @@ try {
     # Bis 1.0.1 schrieb PowerShell die Datei. Beide Fassungen müssen die Einstellungen der anderen lesen können.
     @{ TargetFolder = $target; StartDate = '2026-12-01'; OnlyEdited = $true; MonthFolders = $false; Theme = 'Sand' } | ConvertTo-Json | Set-Content -LiteralPath $file -Encoding UTF8
     $r = Read-ImportSettings $file
-    Assert-Equal "$target|2026-12-01|True|False|True|Sand" "$($r.TargetFolder)|$($r.StartDate.ToString('yyyy-MM-dd'))|$($r.OnlyEdited)|$($r.MonthFolders)|$($r.IncludeVideos)|$($r.Theme)" 'Einstellungen aus Version 1.0 gelesen'
+    Assert-Equal "$target|2026-12-01|True|False|True|Sand" "$($r.TargetFolder)|$($r.StartDate.ToString('yyyy-MM-dd'))|$($r.Edits -eq 'EditedOnly')|$($r.MonthFolders)|$($r.IncludeVideos)|$($r.Theme)" 'Einstellungen aus Version 1.0 gelesen'
     $r.Save($file)
     $json = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal "$target|2026-12-01|True" "$($json.TargetFolder)|$($json.StartDate)|$($json.OnlyEdited)" 'Einstellungen bleiben für Version 1.0 lesbar'
+    Save-ImportSettings $file @{ Edits = 'OriginalOnly'; Language = 'en'; Cosmo = 'calm' }
+    $r = Read-ImportSettings $file
+    Assert-Equal 'OriginalOnly|en|calm' "$($r.Edits)|$($r.Language)|$($r.Cosmo)" 'Fassung, Sprache und Cosmo gemerkt'
     [IO.File]::WriteAllText($file, '{ kaputt')
     Assert-Equal 'True' (Read-ImportSettings $file).IncludeVideos 'Beschädigte Einstellungen: Standardwerte'
+
+    # Sprache
+    $reader = New-Object IO.StreamReader ($program.GetManifestResourceStream('PhotoImport.xaml'))
+    $xaml = $reader.ReadToEnd(); $reader.Dispose()
+    $german = [PhotoImport.Texts]::TranslateXaml($xaml)
+    Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
+    $first = Import '2026-12-10'
+    [PhotoImport.Texts]::Use('en')
+    $english = [PhotoImport.Texts]::TranslateXaml($xaml)
+    $body = { param($x) ($x -replace '(?s)<!--.*?-->') }
+    Assert-Equal 'True True False' "$($german.Contains('"Vorschau laden"')) $($english.Contains('"Load preview"')) $((& $body $german).Contains('|') -or (& $body $english).Contains('|'))" 'Fenstertexte in beiden Sprachen'
+    Assert-Equal '' (([regex]::Matches((& $body $english), '"[^"]*[äöüßÄÖÜ][^"]*"') | ForEach-Object Value) -join ' ') 'Keine deutschen Reste im englischen Fenster'
+    $s = Import '2026-12-10'
+    Assert-Equal "0/$($first.Imported)/0/0" ((Summary $s) -replace '/\d+/(\d+)$', '/0/$1') 'Protokoll gilt in beiden Sprachen'
+    $state = New-ImportState
+    Invoke-PhotoImport -SourcePath 'gibt-es-nicht' -TargetFolder $target -StartDate $new -State $state
+    Assert-Equal 'True' ($state.Error -like '*not found*') 'Englische Fehlermeldung'
+    Assert-Equal 'True' ([PhotoImport.Texts]::FullDate([datetime]'2026-12-24') -match '^Thursday, (24 December|December 24,) 2026$') 'Englisches Datum'
+    [PhotoImport.Texts]::Use('de')
+    Assert-Equal 'Donnerstag, 24. Dezember 2026' ([PhotoImport.Texts]::FullDate([datetime]'2026-12-24')) 'Deutsches Datum'
 }
 finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 
