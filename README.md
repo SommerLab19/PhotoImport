@@ -1,6 +1,6 @@
 ﻿# PhotoImport by Cosmo
 
-Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy auf einen Windows-PC: ab einem wählbaren Datum, mit Vorschau und sauber nach Aufnahmezeit benannt. Vom Handy wird nur gelesen, dort wird nichts geändert oder gelöscht. Alles bleibt auf deinem PC, das Programm überträgt nichts ins Internet.
+Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy auf einen Windows-PC schnell und einfach: ab einem wählbaren Datum, mit Vorschau und sauber nach Aufnahmezeit benannt. Vom Handy wird nur gelesen, dort wird nichts geändert oder gelöscht. Alles bleibt auf deinem PC, das Programm überträgt nichts ins Internet.
 
 *Copies photos and videos from an iPhone or Android phone to a Windows PC via USB. The user interface is German only.*
 
