@@ -6,6 +6,10 @@ Kopiert Fotos und Videos per USB vom iPhone oder Android-Handy auf einen Windows
 
 ![PhotoImport im Design Hell mit geladener Vorschau](docs/hell.png)
 
+## Warum es PhotoImport gibt
+
+Ich fand es immer nervig, Fotos vom Handy auf den PC zu importieren. Also habe ich mir ein Programm dafür gebaut: schnörkellos, schnell, einfach und mit automatischer Sortierung. Weil es mir die Arbeit so erleichtert, möchte ich es gerne teilen und allen zur Verfügung stellen.
+
 ## Voraussetzungen
 
 - Windows 10 oder 11, 64 Bit. Getestet ist es bisher nur mit Windows 11 und einem einzigen iPhone. **Android ist neu und noch mit keinem echten Handy erprobt, nur mit einem simulierten.**
