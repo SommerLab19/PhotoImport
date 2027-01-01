@@ -65,14 +65,17 @@ namespace PhotoImport
         static readonly string[] tiffHeaders = { "II*\0", "MM\0*" };
 
         // Aufnahmedatum aus den Metadaten, null wenn keins vorhanden ist.
-        public static DateTime? Read(string path)
+        public static DateTime? Read(string path) { return Read(path, Path.GetFileName(path)); }
+
+        // name: Name auf dem Handy, falls die Datei gerade anders heißt
+        public static DateTime? Read(string path, string name)
         {
             try
             {
                 if (Formats.IsVideo(path)) return FromVideo(path);
                 // Zuerst nur den Dateianfang lesen, dort steht das Datum fast immer.
-                DateTime? date = FromPhoto(path, ReadHead(path));
-                return date == null && new FileInfo(path).Length > HeadSize ? FromPhoto(path, File.ReadAllBytes(path)) : date;
+                DateTime? date = FromPhoto(name, ReadHead(path));
+                return date == null && new FileInfo(path).Length > HeadSize ? FromPhoto(name, File.ReadAllBytes(path)) : date;
             }
             catch (Exception) { return null; }
         }
@@ -110,35 +113,35 @@ namespace PhotoImport
             return done == bytes.Length;
         }
 
-        static DateTime? FromPhoto(string path, byte[] bytes)
+        static DateTime? FromPhoto(string name, byte[] bytes)
         {
             if (bytes.Length < 16) return null;
             string text = latin1.GetString(bytes);
             foreach (string header in tiffHeaders)
-                if (text.StartsWith(header, StringComparison.Ordinal)) return FromTiff(bytes, 0);       // DNG und TIFF
+                if (text.StartsWith(header, StringComparison.Ordinal)) return FromTiff(bytes, 0, name);       // DNG und TIFF
 
             foreach (string prefix in new[] { "Exif\0\0", "eXIf" })         // JPG und HEIC, PNG
                 foreach (string header in tiffHeaders)
                 {
-                    DateTime? date = FromTiffAt(bytes, text.IndexOf(prefix + header, StringComparison.Ordinal), prefix.Length);
+                    DateTime? date = FromTiffAt(bytes, text.IndexOf(prefix + header, StringComparison.Ordinal), prefix.Length, name);
                     if (date != null) return date;
                 }
 
             // Manche Android-Handys lassen in HEIC, AVIF und WebP die Kennung "Exif" weg.
-            string extension = Path.GetExtension(path).ToLowerInvariant();
+            string extension = Path.GetExtension(name).ToLowerInvariant();
             if (extension == ".heic" || extension == ".heif" || extension == ".avif" || extension == ".webp")
                 foreach (string header in new[] { "II*\0\u0008\0\0\0", "MM\0*\0\0\0\u0008" })
                 {
-                    DateTime? date = FromTiffAt(bytes, text.IndexOf(header, StringComparison.Ordinal), 0);
+                    DateTime? date = FromTiffAt(bytes, text.IndexOf(header, StringComparison.Ordinal), 0, name);
                     if (date != null) return date;
                 }
             return null;
         }
 
-        static DateTime? FromTiffAt(byte[] bytes, int at, int skip) { return at < 0 ? null : FromTiff(bytes, at + skip); }
+        static DateTime? FromTiffAt(byte[] bytes, int at, int skip, string name) { return at < 0 ? null : FromTiff(bytes, at + skip, name); }
 
         // Liest das Aufnahmedatum aus einem EXIF/TIFF-Block, der bei start beginnt.
-        static DateTime? FromTiff(byte[] bytes, int start)
+        static DateTime? FromTiff(byte[] bytes, int start, string name)
         {
             const int exifFolder = 0x8769, taken = 0x9003, digitized = 0x9004, changed = 0x0132;
             bool little = bytes[start] == 'I';
@@ -147,14 +150,17 @@ namespace PhotoImport
             if (main.TryGetValue(exifFolder, out at))
             {
                 Dictionary<int, long> exif = ReadFolder(bytes, start, at, little);
-                foreach (int tag in new[] { taken, digitized })
-                {
-                    DateTime? date = exif.TryGetValue(tag, out at) ? TextDate(bytes, start + at) : null;
-                    if (date != null) return date;
-                }
+                DateTime? date = exif.TryGetValue(taken, out at) ? TextDate(bytes, start + at) : null;
+                DateTime? second = exif.TryGetValue(digitized, out at) ? TextDate(bytes, start + at) : null;
+                // Google Fotos schreibt in bearbeitete Kopien die Weltzeit als Aufnahmezeit. Die Ortszeit steht dann nur noch
+                // im zweiten Feld. Es gilt nur, wenn der Dateiname es bestätigt.
+                if (date != null && second != null && !Close(date, second) && Close(FromName(name), second)) return second;
+                if (date != null || second != null) return date ?? second;
             }
             return main.TryGetValue(changed, out at) ? TextDate(bytes, start + at) : null;
         }
+
+        static bool Close(DateTime? a, DateTime? b) { return a != null && b != null && Math.Abs((a.Value - b.Value).TotalSeconds) <= 60; }
 
         // Verzeichnis eines TIFF-Blocks: Feldnummer und Wert
         static Dictionary<int, long> ReadFolder(byte[] bytes, int start, long offset, bool little)
@@ -358,7 +364,7 @@ namespace PhotoImport
         }
     }
 
-    // Welche Originale (IMG_1234) und Bearbeitungen (IMG_E1234) liegen schon im Zielordner? Entscheidend sind die Dateien
+    // Welche Originale und Bearbeitungen liegen schon im Zielordner? Entscheidend sind die Dateien
     // selbst: Das Protokoll kennt auch gelöschte und fehlt bei Fotos, die anders hierher kamen.
     public class TargetVersions
     {
@@ -380,26 +386,38 @@ namespace PhotoImport
 
         void Add(DirectoryInfo folder)
         {
-            foreach (FileInfo file in folder.EnumerateFiles("*IMG_*"))
+            foreach (FileInfo file in folder.EnumerateFiles())
             {
-                Match name = Regex.Match(Path.GetFileNameWithoutExtension(file.Name), @"^(?:(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_)?IMG_(E?)(\d+)(?:_\d+)?$", RegexOptions.IgnoreCase);
                 bool video = Formats.IsVideo(file.Name);
-                if (!name.Success || !video && !Formats.IsPhoto(file.Name)) continue;
-                string key = Key(name.Groups[3].Value, name.Groups[2].Length > 0, video);
+                if (!video && !Formats.IsPhoto(file.Name)) continue;
+                Match name = Regex.Match(Path.GetFileNameWithoutExtension(file.Name), @"^(?:(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_)?(.*)$", RegexOptions.Singleline);
+                // IMG_1234_2: gleicher Name, aber anderes Foto. Android-Namen wie IMG_20261205_183010 bleiben ganz.
+                string stem = Regex.Replace(name.Groups[2].Value, @"^(IMG_E?\d{1,6})_\d+$", "$1", RegexOptions.IgnoreCase), original = OriginalOf(stem);
+                string key = Key(original ?? stem, original != null, video);
                 List<DateTime> dates;
                 if (!files.TryGetValue(key, out dates)) files[key] = dates = new List<DateTime>();
                 dates.Add(CaptureDate.Parse(name.Groups[1].Value, "yyyy-MM-dd_HH-mm-ss") ?? file.LastWriteTime);
             }
         }
 
-        static string Key(string number, bool edited, bool video) { return number + (edited ? "E" : "") + (video ? "V" : ""); }
+        // Name des Originals, null wenn stem keine Bearbeitung ist. iPhone: IMG_E1234 gehört zu IMG_1234,
+        // Google Fotos: IMG_20261205_183010~2 zu IMG_20261205_183010. Ohne Datum im Namen kann ~2 alles Mögliche heißen.
+        public static string OriginalOf(string stem)
+        {
+            Match name = Regex.Match(stem, @"^IMG_E(\d+)$", RegexOptions.IgnoreCase);
+            if (name.Success) return "IMG_" + name.Groups[1].Value;
+            name = Regex.Match(stem, @"^(.+)~\d+$");
+            return name.Success && CaptureDate.FromName(stem) != null ? name.Groups[1].Value : null;
+        }
+
+        static string Key(string original, bool edited, bool video) { return original.ToUpperInvariant() + (edited ? "|E" : "|") + (video ? "|V" : "|"); }
 
         // Die Nummern wiederholen sich nach 9999 Fotos, deshalb muss auch der Tag ungefähr passen.
         public bool HasOther(MediaEntry entry)
         {
-            Match name = Regex.Match(Path.GetFileNameWithoutExtension(entry.Name), @"^IMG_E?(\d+)$", RegexOptions.IgnoreCase);
+            string stem = Path.GetFileNameWithoutExtension(entry.Name);
             List<DateTime> dates;
-            return name.Success && files.TryGetValue(Key(name.Groups[1].Value, !entry.Edited, entry.Kind != "Foto"), out dates)
+            return files.TryGetValue(Key(OriginalOf(stem) ?? stem, !entry.Edited, entry.Kind != "Foto"), out dates)
                 && dates.Any(d => Near(d, entry.Date) || Near(d, entry.First));
         }
 
@@ -456,15 +474,17 @@ namespace PhotoImport
                 if (!isVideo && !Formats.IsPhoto(name)) continue;
 
                 string stem = Path.GetFileNameWithoutExtension(name);
-                if (item.Date == null) item.Date = item.First = CaptureDate.FromName(name);
-                // Bearbeitete Fassungen heißen IMG_E1234, das Original IMG_1234.
-                Match edited = Regex.Match(stem, @"^IMG_E(\d+)$", RegexOptions.IgnoreCase);
+                // Android meldet nur das Änderungsdatum. Bei später bearbeiteten Fotos steht der Aufnahmetag im Namen.
+                DateTime? named = CaptureDate.FromName(name);
+                if (item.Date == null) item.Date = item.First = named;
+                else if (named < item.First) item.First = named;
+                string original = TargetVersions.OriginalOf(stem);
                 result.Add(new MediaEntry
                 {
                     Id = ++state.Found, Source = source, SourceId = id, Name = name, Size = item.Size, Date = item.Date, First = item.First,
                     Key = name + "|" + item.Size + "|" + (item.Date == null ? "" : item.Date.Value.ToUniversalTime().ToString("s", CultureInfo.InvariantCulture)),
-                    Kind = isVideo ? "Video" : "Foto", Edited = edited.Success,
-                    Group = folderName + "/" + (edited.Success ? "IMG_" + edited.Groups[1].Value : stem)
+                    Kind = isVideo ? "Video" : "Foto", Edited = original != null,
+                    Group = folderName + "/" + (original ?? stem)
                 });
             }
         }
@@ -616,7 +636,7 @@ namespace PhotoImport
         static void ImportOne(MediaEntry entry, string staging, string targetFolder, DateTime start, DateTime after, bool monthFolders, ImportLog log, ImportState state)
         {
             FileInfo file = CopyChecked(entry, staging, state);
-            DateTime date = CaptureDate.Read(file.FullName) ?? entry.Date ?? file.LastWriteTime;
+            DateTime date = CaptureDate.Read(file.FullName, entry.Name) ?? entry.Date ?? file.LastWriteTime;
             string targetName = "";
             if (date < start) state.TooOld++;
             else if (date >= after) state.TooNew++;
@@ -726,8 +746,8 @@ namespace PhotoImport
         // Die Datei bleibt in folder liegen und steht der großen Ansicht sofort bereit.
         public static int GetRotation(MediaEntry entry, string folder)
         {
-            // Bearbeitete Fassungen und Videos liegen schon richtig herum.
-            if (entry.Kind != "Foto" || entry.Edited) return 0;
+            // Videos und die Bearbeitungen des iPhones (IMG_E1234) liegen schon richtig herum.
+            if (entry.Kind != "Foto" || entry.Edited && !entry.Name.Contains("~")) return 0;
             try { return LocalFile.GetPhotoRotation(GetFile(entry, folder, new CopyProgress())); }
             catch (Exception) { return 0; }
         }

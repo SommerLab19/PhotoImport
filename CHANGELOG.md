@@ -1,5 +1,15 @@
 ﻿# Änderungen
 
+## 1.2.1
+
+Gefunden mit echten Dateien aus einem Android-Emulator (Android 17, Google Fotos):
+
+- Behoben: Mit Google Fotos bearbeitete Kopien (`IMG_20261205_183010~2.jpg`) galten nicht als Bearbeitung. Die Auswahl „Bearbeitete Fotos“ und der Hinweis auf die andere Fassung wirken jetzt auch bei ihnen.
+- Behoben: Solche Kopien konnten mit der Weltzeit statt der Ortszeit benannt werden, in Deutschland also ein oder zwei Stunden zu früh
+- Behoben: Bei einem Zeitraum mit Enddatum fehlten Android-Fotos, die erst danach bearbeitet wurden
+
+*English: fixes for photos edited with Google Photos on Android: they are recognised as edited versions, get the right time, and are no longer missing when they were edited after the chosen period.*
+
 ## 1.2.0
 
 - Bearbeitete Fotos: Auswahl zwischen beiden Fassungen, nur der neuen oder nur dem Original (bisher ein Häkchen, die Einstellung wird übernommen)

@@ -370,7 +370,7 @@
           </StackPanel>
           <StackPanel Grid.Column="2" Margin="28,5,0,0">
             <TextBlock Text="Bearbeitete Fotos|Edited photos" Style="{StaticResource Caption}" FontSize="12" Margin="2,0,0,4"/>
-            <ComboBox x:Name="EditsBox" Width="222" AutomationProperties.Name="Bearbeitete Fotos|Edited photos" ToolTip="Welche Fassung mitkommt, wenn du ein Foto oder Video am iPhone bearbeitet hast|Which version to copy when you edited a photo or video on the iPhone"/>
+            <ComboBox x:Name="EditsBox" Width="222" AutomationProperties.Name="Bearbeitete Fotos|Edited photos" ToolTip="Welche Fassung mitkommt, wenn du ein Foto oder Video am Handy bearbeitet hast|Which version to copy when you edited a photo or video on the phone"/>
           </StackPanel>
         </Grid>
       </Grid>

@@ -2,7 +2,7 @@
 # -Zip: zusätzlich das Paket zum Weitergeben in dist\ packen. Vorher hier die Version erhöhen.
 # -Stand: nur den Fingerabdruck der Quellen ausgeben. Er steht auch in PhotoImport.exe.
 param([switch]$Zip, [switch]$Stand)
-$version = '1.2.0'
+$version = '1.2.1'
 $ErrorActionPreference = 'Stop'
 $sources = 'Start', 'Window', 'Preview', 'Ui', 'Core', 'Native' | ForEach-Object { Join-Path $PSScriptRoot "PhotoImport.$_.cs" }
 $xaml = Join-Path $PSScriptRoot 'PhotoImport.xaml'

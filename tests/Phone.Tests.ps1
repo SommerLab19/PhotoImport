@@ -22,6 +22,17 @@ function New-File([string]$Path, [datetime]$Date, [int]$Size = 50000) {
     [IO.File]::WriteAllBytes($Path, $bytes)
     [IO.File]::SetLastWriteTime($Path, $Date)
 }
+# JPG-Anfang mit Aufnahmezeit (0x9003) und Zeit der Digitalisierung (0x9004)
+function New-Photo([string]$Path, [string]$Taken, [string]$Digitized, [datetime]$Date) {
+    New-File $Path $Date
+    $text = [Text.Encoding]::GetEncoding(28591)
+    $field = { param($tag, $type, $count, $value) [BitConverter]::GetBytes([uint16]$tag) + [BitConverter]::GetBytes([uint16]$type) + [BitConverter]::GetBytes([uint32]$count) + [BitConverter]::GetBytes([uint32]$value) }
+    $exif = $text.GetBytes("xxxxExif`0`0II*`0") + [BitConverter]::GetBytes([uint32]8) +
+        [BitConverter]::GetBytes([uint16]1) + (& $field 0x8769 4 1 26) + (0, 0, 0, 0) +
+        [BitConverter]::GetBytes([uint16]2) + (& $field 0x9003 2 20 56) + (& $field 0x9004 2 20 76) + (0, 0, 0, 0) + $text.GetBytes("$Taken`0$Digitized`0$Path")
+    [IO.File]::WriteAllBytes($Path, [byte[]]$exif)
+    [IO.File]::SetLastWriteTime($Path, $Date)
+}
 function Import([datetime]$Start = '2026-12-01') {
     $state = New-ImportState
     Invoke-PhotoImport -SourcePath $usb -TargetFolder $target -StartDate $Start -State $state
@@ -81,6 +92,36 @@ try {
     $sim::BrokenFolder = $null
     Assert-Equal $before ((Get-ChildItem "$root\Android" -Recurse -File | Get-FileHash).Hash -join '') 'Handy unverändert'
     Assert-Equal 0 $sim::Open 'Alle Verbindungen geschlossen'
+
+    # Bearbeitungen aus Google Fotos, nachgestellt nach echten Dateien (Android 17): Die Kopie heißt wie das Original mit ~2,
+    # trägt das Datum der Bearbeitung und als Aufnahmezeit die Weltzeit, die Ortszeit steht noch in "digitalisiert".
+    $sim::Folder = "$root\Google"
+    $target = "$root\Ziel Google"
+    $camera = "$root\Google\Interner Speicher\DCIM\Camera"
+    $null = New-Item -ItemType Directory -Force "$root\Google\Interner Speicher\Android"
+    New-Photo "$camera\IMG_20261212_100000.jpg" '2026:12:12 10:00:00' '2026:12:12 10:00:00' $day
+    New-Photo "$camera\IMG_20261212_100000~2.jpg" '2026:12:12 09:00:00' '2026:12:12 10:00:00' $day.AddDays(40)
+    New-Photo "$camera\PXL_20261212_090500123~2.jpg" '2026:12:12 10:05:00' '2026:12:12 10:05:00' $day                # Original fehlt, Name in Weltzeit
+    New-Photo "$camera\Urlaub~2.jpg" '2026:12:12 10:10:00' '2026:12:12 11:10:00' $day                               # ohne Datum im Namen keine Bearbeitung
+    New-Photo "$camera\Urlaub.jpg" '2026:12:12 10:10:00' '2026:12:12 11:10:00' $day
+    $alone = '2026-12-12_10-05-00_PXL_20261212_090500123~2.jpg 2026-12-12_10-10-00_Urlaub.jpg 2026-12-12_10-10-00_Urlaub~2.jpg'
+    function Edits([string]$Edits) {
+        $state = New-ImportState
+        Invoke-PhotoImport -SourcePath $usb -TargetFolder $target -StartDate '2026-12-01' -EndDate '2026-12-31' -Edits $Edits -MonthFolders $false -State $state
+        "$($state.OriginalsSkipped) $($state.EditsSkipped) $(Imported)"
+    }
+    function Hints([string]$Edits) {
+        $state = New-ImportState
+        $found = @(Find-ImportEntry -SourcePath $usb -TargetFolder $target -StartDate '2026-12-01' -EndDate '2026-12-31' -Exact -State $state -Edits $Edits)
+        if ($found) { $found[0].Source.Dispose() }
+        "$(($found | Where-Object OtherThere).Name) $($state.EditThere) $($state.OriginalThere)"
+    }
+    Assert-Equal "0 1 2026-12-12_10-00-00_IMG_20261212_100000.jpg $alone" (Edits 'OriginalOnly') 'Google Fotos: nur Originale'
+    Assert-Equal 'IMG_20261212_100000~2.jpg 0 1' (Hints 'EditedOnly') 'Google Fotos: Original im Zielordner erkannt'
+    Get-ChildItem -LiteralPath $target | Remove-Item -Recurse
+    Assert-Equal "1 0 2026-12-12_10-00-00_IMG_20261212_100000~2.jpg $alone" (Edits 'EditedOnly') 'Google Fotos: nur Bearbeitungen, richtige Uhrzeit, spätere Bearbeitung zählt zum Aufnahmetag'
+    Assert-Equal 'IMG_20261212_100000.jpg 1 0' (Hints 'OriginalOnly') 'Google Fotos: Bearbeitung im Zielordner erkannt'
+    Assert-Equal 0 $sim::Open 'Google Fotos: alle Verbindungen geschlossen'
 
     # ---------- iPhone ----------
     $sim::Folder = "$root\iPhone"

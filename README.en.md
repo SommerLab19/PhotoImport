@@ -12,7 +12,7 @@ I always found importing photos from my phone to my PC annoying. So I built a pr
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit. So far it has only been tested with Windows 11 and a single iPhone. **Android is new and has not been tried with a real phone yet, only with a simulated one.**
+- Windows 10 or 11, 64-bit. So far it has only been tested with Windows 11 and a single iPhone. **Android is new and has not been tried with a real phone yet, only with a simulated one and with files from an Android emulator.**
 - A USB cable. iTunes is not needed, Windows brings everything else.
 - For the large view of HEIC photos you may need the "HEIF Image Extensions" from the Microsoft Store. Importing works without them.
 
@@ -74,7 +74,7 @@ The program remembers all settings except the end date in `%APPDATA%\PhotoImport
 | Include videos | on | normal videos |
 | Open destination after import | off | shows the folder in Explorer once an import has finished and brought new files |
 | Include short videos of Live Photos | off | the short clip that belongs to a Live Photo |
-| Edited photos | Original and edited version | "Edited version only" leaves out the original (`IMG_1234`) if `IMG_E1234` exists. "Original only" leaves out the edited version instead. If only one of the two exists, it is always copied. This also applies to videos. If the destination already has the other version, Cosmo points it out in the preview, and the pictures are marked "edited here" or "original here". |
+| Edited photos | Original and edited version | "Edited version only" leaves out the original (`IMG_1234`) if `IMG_E1234` exists (Google Photos: `IMG_20261205_183010~2`). "Original only" leaves out the edited version instead. If only one of the two exists, it is always copied. This also applies to videos. If the destination already has the other version, Cosmo points it out in the preview, and the pictures are marked "edited here" or "original here". |
 
 ## Behaviour
 

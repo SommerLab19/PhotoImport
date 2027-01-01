@@ -12,7 +12,7 @@ Ich fand es immer nervig, Fotos vom Handy auf den PC zu importieren. Also habe i
 
 ## Voraussetzungen
 
-- Windows 10 oder 11, 64 Bit. Getestet ist es bisher nur mit Windows 11 und einem einzigen iPhone. **Android ist neu und noch mit keinem echten Handy erprobt, nur mit einem simulierten.**
+- Windows 10 oder 11, 64 Bit. Getestet ist es bisher nur mit Windows 11 und einem einzigen iPhone. **Android ist neu und noch mit keinem echten Handy erprobt, nur mit einem simulierten und mit Dateien aus einem Android-Emulator.**
 - Ein USB-Kabel. iTunes ist nicht nötig, Windows bringt alles Übrige mit.
 - Für die große Ansicht von HEIC-Fotos eventuell die „HEIF-Bilderweiterungen“ aus dem Microsoft Store. Der Import klappt auch ohne.
 
@@ -76,7 +76,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 | Videos mitkopieren | an | normale Videos |
 | Zielordner nach dem Import öffnen | aus | zeigt den Ordner im Explorer, sobald ein Import fertig ist und neue Dateien gebracht hat |
 | Kurze Videos von Live Photos mitkopieren | aus | der kurze Clip zu einem Live Photo |
-| Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt. „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. Liegt im Zielordner schon die jeweils andere Fassung, weist Cosmo in der Vorschau darauf hin, und die Bilder tragen den Vermerk „bearbeitet da“ oder „Original da“. |
+| Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt (Google Fotos: `IMG_20261205_183010~2`). „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. Liegt im Zielordner schon die jeweils andere Fassung, weist Cosmo in der Vorschau darauf hin, und die Bilder tragen den Vermerk „bearbeitet da“ oder „Original da“. |
 
 ## Verhalten
 
