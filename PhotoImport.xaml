@@ -4,7 +4,7 @@
         FontFamily="Segoe UI" FontSize="13.5" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}">
   <Window.Resources>
-    <!-- Farben (Page, Card, Ink ...) setzt PhotoImport.Window.cs je nach Design.
+    <!-- Farben (Page, Card, Ink ...) setzt PhotoImport.Window.cs je nach Design, Rundungen (Radius ...) je nach Layout.
          Texte sind zweisprachig: "deutsch|englisch", siehe Texts.TranslateXaml. -->
 
     <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
@@ -20,8 +20,8 @@
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
         <Grid>
-          <Border x:Name="Shape" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
-          <Border x:Name="Glow" CornerRadius="6" Background="{DynamicResource Ink}" Opacity="0"/>
+          <Border x:Name="Shape" CornerRadius="{DynamicResource Radius}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
+          <Border x:Name="Glow" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Ink}" Opacity="0"/>
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
         </Grid>
         <ControlTemplate.Triggers>
@@ -68,7 +68,7 @@
       <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
       <Setter Property="Height" Value="34"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
-        <Border x:Name="Shape" CornerRadius="6" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Border x:Name="Shape" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
           <ScrollViewer x:Name="PART_ContentHost" Margin="8,0" VerticalAlignment="Center"/>
         </Border>
         <ControlTemplate.Triggers>
@@ -95,7 +95,7 @@
         <Grid>
           <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-              <Border x:Name="Shape" CornerRadius="6" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+              <Border x:Name="Shape" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
                 <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Data="M 0,0 L 4.5,4.5 L 9,0" Stroke="{DynamicResource Muted}" StrokeThickness="1.5"/>
               </Border>
               <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shape" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers>
@@ -198,7 +198,7 @@
       <Setter Property="CalendarStyle" Value="{StaticResource ThemedCalendar}"/>
       <Setter Property="Height" Value="34"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePicker">
-        <Border CornerRadius="6" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Border CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
           <Grid x:Name="PART_Root">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <DatePickerTextBox x:Name="PART_TextBox" Margin="8,0,0,0"/>
@@ -272,6 +272,17 @@
         </Grid>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <!-- Unauffälliger Text zum Anklicken -->
+    <Style x:Key="Quiet" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="Transparent" Padding="2,0"><TextBlock x:Name="Label" Text="{TemplateBinding Content}"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Label" Property="TextDecorations" Value="Underline"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Round" TargetType="Button">
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Foreground" Value="White"/>
@@ -292,14 +303,14 @@
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
         <Grid Width="126" Height="126" Margin="0,0,8,8" Cursor="Hand">
-          <Border CornerRadius="7" Background="{DynamicResource Soft}"/>
+          <Border CornerRadius="{DynamicResource TileRadius}" Background="{DynamicResource Soft}"/>
           <Grid x:Name="Content">
-            <Border CornerRadius="7"><Border.Background><ImageBrush ImageSource="{Binding Image}" Stretch="UniformToFill"/></Border.Background></Border>
-            <Border CornerRadius="0,0,7,7" VerticalAlignment="Bottom" Height="24"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000"/><GradientStop Color="#A0000000" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+            <Border CornerRadius="{DynamicResource TileRadius}"><Border.Background><ImageBrush ImageSource="{Binding Image}" Stretch="UniformToFill"/></Border.Background></Border>
+            <Border CornerRadius="{DynamicResource TileBottom}" VerticalAlignment="Bottom" Height="24"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000"/><GradientStop Color="#A0000000" Offset="1"/></LinearGradientBrush></Border.Background></Border>
             <TextBlock Text="{Binding Time}" Foreground="White" FontSize="11.5" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
             <TextBlock Text="{Binding Badge}" Foreground="White" FontSize="11" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,8,4"/>
           </Grid>
-          <Border x:Name="Frame" CornerRadius="7" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="Hidden"/>
+          <Border x:Name="Frame" CornerRadius="{DynamicResource TileRadius}" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="Hidden"/>
           <Button x:Name="Zoom" Style="{StaticResource Round}" Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Opacity="0" ToolTip="Groß ansehen (auch per Doppelklick)|View large (or double-click)" AutomationProperties.Name="Groß ansehen|View large">
             <Path Data="M 9,5 A 4,4 0 1 1 1,5 A 4,4 0 1 1 9,5 M 8,8 L 12,12" Stroke="White" StrokeThickness="1.6" StrokeEndLineCap="Round"/>
           </Button>
@@ -330,8 +341,9 @@
     <DockPanel Margin="0,0,0,12">
       <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Width="104" Margin="8,0,0,0" AutomationProperties.Name="Sprache|Language" ToolTip="Sprache (öffnet das Fenster neu)|Language (reopens the window)"/>
       <ComboBox x:Name="CosmoBox" DockPanel.Dock="Right" Width="136" Margin="8,0,0,0" AutomationProperties.Name="Cosmo-Animationen|Cosmo animations" ToolTip="Wie viel sich Cosmo bewegt. Seine Hinweise bleiben immer sichtbar.|How much Cosmo moves. His messages always stay visible."/>
-      <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="126" AutomationProperties.Name="Design|Theme"/>
-      <TextBlock DockPanel.Dock="Right" Text="Design|Theme" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
+      <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="126" AutomationProperties.Name="Design|Theme" ToolTip="Farben|Colours"/>
+      <ComboBox x:Name="LayoutBox" DockPanel.Dock="Right" Width="112" Margin="0,0,8,0" AutomationProperties.Name="Ansicht|View" ToolTip="Aufbau des Fensters. „Sachlich“ kommt ohne Cosmo und Animationen aus.|Window layout. “Plain” works without Cosmo and animations."/>
+      <TextBlock DockPanel.Dock="Right" Text="Ansicht|View" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
       <TextBlock x:Name="AppTitle" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"><Run Text="PhotoImport"/><Run Text=" by Cosmo" FontSize="15" FontWeight="Normal" Foreground="{DynamicResource Muted}"/></TextBlock>
     </DockPanel>
 
@@ -345,7 +357,7 @@
         <TextBlock Grid.Row="1" Text="Zielordner|Destination" Style="{StaticResource Caption}"/>
         <TextBox x:Name="TargetBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"/>
         <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" Content="Auswählen …|Browse …" Width="130" Margin="10,0,0,0"/>
-        <TextBlock x:Name="TargetHint" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" Foreground="{DynamicResource Muted}" Margin="2,0,0,7" Visibility="Collapsed"/>
+        <TextBlock x:Name="TargetHint" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" Foreground="{DynamicResource Muted}" Margin="2,0,0,7" TextWrapping="Wrap" Visibility="Collapsed"/>
         <TextBlock Grid.Row="3" Text="Ab Datum|From date" Style="{StaticResource Caption}"/>
         <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal">
           <DatePicker x:Name="DateBox" Width="150" VerticalAlignment="Center" Tag="Datum wählen|Pick a date"/>
@@ -414,9 +426,12 @@
 
     <StackPanel Grid.Row="5" Margin="0,12,0,8">
       <ProgressBar x:Name="Progress"/>
-      <TextBlock x:Name="StatusText" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
+      <DockPanel Margin="0,7,0,0">
+        <Button x:Name="AboutButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Margin="16,0,0,0" VerticalAlignment="Center" Content="Made by SommerLab19" ToolTip="Über PhotoImport|About PhotoImport"/>
+        <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
     </StackPanel>
-    <Border Grid.Row="6" CornerRadius="8" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+    <Border x:Name="LogCard" Grid.Row="6" CornerRadius="{DynamicResource CardRadius}" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
       <RichTextBox x:Name="LogBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Muted}" FontSize="12.5" Padding="8,5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Protokoll|Log">
         <RichTextBox.Document><FlowDocument PagePadding="0"/></RichTextBox.Document>
       </RichTextBox>

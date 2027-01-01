@@ -838,6 +838,7 @@ namespace PhotoImport
         public string TargetFolder = "", ArchiveFolder = "", Theme = "";
         public string Language = "";        // de, en oder leer = wie Windows
         public string Cosmo = "";           // calm, off oder leer = lebhaft
+        public string Layout = "";          // plain = sachlich, leer = klassisch
         public DateTime StartDate = DateTime.Today.AddMonths(-1);
         public bool IncludeVideos = true, IncludeLiveVideos, MonthFolders = true, OpenFolder;
         public Edits Edits;
@@ -846,7 +847,7 @@ namespace PhotoImport
         [DataContract(Name = "Settings", Namespace = "")]
         class Saved
         {
-            [DataMember] public string TargetFolder = null, ArchiveFolder = null, Theme = null, StartDate = null, Edits = null, Language = null, Cosmo = null;
+            [DataMember] public string TargetFolder = null, ArchiveFolder = null, Theme = null, StartDate = null, Edits = null, Language = null, Cosmo = null, Layout = null;
             [DataMember] public bool? IncludeVideos = null, IncludeLiveVideos = null, MonthFolders = null, OpenFolder = null;
             [DataMember] public bool? OnlyEdited = null;        // bis Version 1.1, seitdem Edits
         }
@@ -881,6 +882,7 @@ namespace PhotoImport
                 settings.IncludeLiveVideos = saved.IncludeLiveVideos ?? settings.IncludeLiveVideos;
                 settings.Language = saved.Language ?? "";
                 settings.Cosmo = saved.Cosmo ?? "";
+                settings.Layout = saved.Layout ?? "";
                 Edits edits;
                 settings.Edits = Enum.TryParse(saved.Edits, out edits) ? edits : saved.OnlyEdited == true ? Edits.EditedOnly : Edits.Both;
                 settings.MonthFolders = saved.MonthFolders ?? settings.MonthFolders;
@@ -897,7 +899,7 @@ namespace PhotoImport
             {
                 TargetFolder = TargetFolder, ArchiveFolder = ArchiveFolder, Theme = Theme, StartDate = StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 IncludeVideos = IncludeVideos, IncludeLiveVideos = IncludeLiveVideos, MonthFolders = MonthFolders, OpenFolder = OpenFolder,
-                OnlyEdited = Edits == Edits.EditedOnly, Edits = Edits.ToString(), Language = Language, Cosmo = Cosmo
+                OnlyEdited = Edits == Edits.EditedOnly, Edits = Edits.ToString(), Language = Language, Cosmo = Cosmo, Layout = Layout
             };
             using (MemoryStream data = new MemoryStream())
             {

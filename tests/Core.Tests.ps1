@@ -245,9 +245,15 @@ try {
     $r.Save($file)
     $json = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-Equal "$target|2026-12-01|True" "$($json.TargetFolder)|$($json.StartDate)|$($json.OnlyEdited)" 'Einstellungen bleiben für Version 1.0 lesbar'
-    Save-ImportSettings $file @{ Edits = 'OriginalOnly'; Language = 'en'; Cosmo = 'calm' }
+    Save-ImportSettings $file @{ Edits = 'OriginalOnly'; Language = 'en'; Cosmo = 'calm'; Layout = 'plain' }
     $r = Read-ImportSettings $file
-    Assert-Equal 'OriginalOnly|en|calm' "$($r.Edits)|$($r.Language)|$($r.Cosmo)" 'Fassung, Sprache und Cosmo gemerkt'
+    Assert-Equal 'OriginalOnly|en|calm|plain' "$($r.Edits)|$($r.Language)|$($r.Cosmo)|$($r.Layout)" 'Fassung, Sprache, Cosmo und Layout gemerkt'
+
+    # Jedes Bedienelement soll auch im Layout "Sachlich" einen Platz haben. Nur die Cosmo-Auswahl fehlt dort mit Absicht.
+    $controls = [regex]::Matches([IO.File]::ReadAllText("$app\PhotoImport.xaml"), '<(?:Button|ComboBox|CheckBox|TextBox|DatePicker|ProgressBar) x:Name="([A-Z]\w+)"').ForEach({ $_.Groups[1].Value }) | Where-Object { $_ -notmatch '^(PART_|View|Zoom$|Day$|CosmoBox$)' }
+    $slots = [regex]::Matches([IO.File]::ReadAllText("$app\PhotoImport.Plain.xaml"), 'Tag="(\w+)"').ForEach({ $_.Groups[1].Value })
+    Assert-Equal '' (($controls | Where-Object { $slots -notcontains $_ }) -join ' ') 'Layout Sachlich: kein Bedienelement vergessen'
+    Assert-Equal @($slots | Select-Object -Unique).Count @($slots).Count 'Layout Sachlich: kein Platz doppelt'
     [IO.File]::WriteAllText($file, '{ kaputt')
     Assert-Equal 'True' (Read-ImportSettings $file).IncludeVideos 'Beschädigte Einstellungen: Standardwerte'
 

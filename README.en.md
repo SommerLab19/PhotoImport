@@ -60,7 +60,8 @@ The taskbar icon shows the progress. After errors it stays red until you open th
 
 At the top right you can set:
 
-- Theme: Like Windows, Light, Dark, Cosmos, Ocean, Sage or Sand
+- View: Classic, or Plain without Cosmo ([picture](docs/plain.png))
+- Theme: Like Windows, Light, Dark, Cosmos, Forest, Sand or Berry
 - Cosmo: lively, calm (he stands still and only changes his pose) or off. His messages stay visible as a line of text. If animation effects are turned off in Windows, Cosmo is always calm.
 - Language: German or English. The window reopens when you switch.
 
@@ -74,6 +75,7 @@ The program remembers all settings except the end date in `%APPDATA%\PhotoImport
 | Include videos | on | normal videos |
 | Open destination after import | off | shows the folder in Explorer once an import has finished and brought new files |
 | Include short videos of Live Photos | off | the short clip that belongs to a Live Photo |
+| View | Classic | "Plain" shows the settings on the left and the photos on the right, with neutral messages and without Cosmo. You can switch at any time, a loaded preview is kept. The colours apply to both views. |
 | Edited photos | Original and edited version | "Edited version only" leaves out the original (`IMG_1234`) if `IMG_E1234` exists (Google Photos: `IMG_20261205_183010~2`). "Original only" leaves out the edited version instead. If only one of the two exists, it is always copied. This also applies to videos. If the destination already has the other version, Cosmo points it out in the preview, and the pictures are marked "edited here" or "original here". |
 
 ## Behaviour
@@ -109,6 +111,8 @@ The [changelog](CHANGELOG.md) is in German with a short English summary.
 
 ## License
 
-The code is under the [MIT License](LICENSE). Cosmo is the project's mascot. The pictures in `assets/cosmo` were made with AI and are excluded from the MIT License: you may pass them on unchanged together with PhotoImport, but not use them for other projects.
+Made by SommerLab19.
+
+The code is under the [MIT License](LICENSE). Cosmo is the project's mascot. The pictures in `assets/cosmo` were created with the help of AI and are excluded from the MIT License: you may pass them on unchanged together with PhotoImport, but not use them for other projects.
 
 PhotoImport is a private project and is not affiliated with Apple or Google. iPhone, iCloud and iTunes are trademarks of Apple Inc., Android is a trademark of Google LLC.

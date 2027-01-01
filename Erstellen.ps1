@@ -1,11 +1,11 @@
-﻿# Baut PhotoImport.exe neu. Nötig nach Änderungen an einer .cs-Datei oder PhotoImport.xaml (die Tests melden, wenn es fehlt).
+﻿# Baut PhotoImport.exe neu. Nötig nach Änderungen an einer .cs- oder .xaml-Datei (die Tests melden, wenn es fehlt).
 # -Zip: zusätzlich das Paket zum Weitergeben in dist\ packen. Vorher hier die Version erhöhen.
 # -Stand: nur den Fingerabdruck der Quellen ausgeben. Er steht auch in PhotoImport.exe.
 param([switch]$Zip, [switch]$Stand)
-$version = '1.2.1'
+$version = '1.3.0'
 $ErrorActionPreference = 'Stop'
 $sources = 'Start', 'Window', 'Preview', 'Ui', 'Core', 'Native' | ForEach-Object { Join-Path $PSScriptRoot "PhotoImport.$_.cs" }
-$xaml = Join-Path $PSScriptRoot 'PhotoImport.xaml'
+$xaml = 'PhotoImport.xaml', 'PhotoImport.Plain.xaml' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $print = ($sources + $xaml | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash.Substring(0, 8) }) -join '-'
 if ($Stand) { return $print }
 
@@ -19,7 +19,7 @@ Set-Content -LiteralPath $stamp -Encoding UTF8 "[assembly: System.Reflection.Ass
 try {
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ `
         "/win32icon:$(Join-Path $PSScriptRoot 'assets\cosmo\cosmo.ico')" "/out:$(Join-Path $PSScriptRoot 'PhotoImport.exe')" `
-        "/resource:$xaml,PhotoImport.xaml" ($dlls | ForEach-Object { "/reference:$_" }) $stamp $sources
+        ($xaml | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }) ($dlls | ForEach-Object { "/reference:$_" }) $stamp $sources
     if ($LASTEXITCODE) { throw 'Übersetzen fehlgeschlagen.' }
 }
 finally { Remove-Item -LiteralPath $stamp }

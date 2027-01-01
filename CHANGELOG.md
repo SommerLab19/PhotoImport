@@ -1,5 +1,14 @@
 ﻿# Änderungen
 
+## 1.3.0
+
+- Neue Ansicht „Sachlich“: Einstellungen links, Fotos rechts, neutrale Hinweise, ohne Cosmo und ohne Animationen. Umschaltbar oben rechts, auch mit geladener Vorschau. Alle Farben gelten in beiden Ansichten.
+- Die bisherige Ansicht heißt „Klassisch“ und bleibt Standard
+- „Über PhotoImport“ mit Version, Lizenz und Webseite: unten rechts auf „Made by SommerLab19“ klicken
+- Klarer unterscheidbare Farben: „Wald“ (dunkelgrün), „Sand“ (warm, kräftiger als bisher) und „Beere“ (rosa). „Ozean“ und „Salbei“ entfallen, wer sie gewählt hatte, sieht die Farben von Windows.
+
+*English: new “Plain” view with settings on the left and photos on the right, neutral messages, no Cosmo and no animations. Switch at the top right. Clearer colour themes: Forest, a stronger Sand and Berry replace Ocean, Sage and the old Sand. “Made by SommerLab19” at the bottom right opens the About window.*
+
 ## 1.2.1
 
 Gefunden mit echten Dateien aus einem Android-Emulator (Android 17, Google Fotos):

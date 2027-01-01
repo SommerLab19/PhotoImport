@@ -60,11 +60,15 @@ Das Symbol in der Taskleiste zeigt den Fortschritt. Bei Fehlern bleibt es rot, b
 
 Oben rechts lassen sich einstellen:
 
-- Design: Wie Windows, Hell, Dunkel, Kosmos, Ozean, Salbei oder Sand
+- Design: Wie Windows, Hell, Dunkel, Kosmos, Wald, Sand oder Beere
 - Cosmo: lebhaft, ruhig (er steht still und wechselt nur die Pose) oder aus. Seine Hinweise bleiben auch dann als Textzeile sichtbar. Sind in Windows die Animationseffekte ausgeschaltet, ist Cosmo immer ruhig.
 - Sprache: Deutsch oder Englisch. Das Fenster öffnet sich dabei neu.
 
 ![PhotoImport im Design Kosmos](docs/kosmos.png)
+
+Ansicht „Sachlich“, ohne Cosmo:
+
+![PhotoImport in der Ansicht Sachlich](docs/sachlich.png)
 
 Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\PhotoImport\settings.json`.
 
@@ -76,6 +80,7 @@ Alle Einstellungen außer dem Enddatum merkt sich das Programm in `%APPDATA%\Pho
 | Videos mitkopieren | an | normale Videos |
 | Zielordner nach dem Import öffnen | aus | zeigt den Ordner im Explorer, sobald ein Import fertig ist und neue Dateien gebracht hat |
 | Kurze Videos von Live Photos mitkopieren | aus | der kurze Clip zu einem Live Photo |
+| Ansicht | Klassisch | „Sachlich“ zeigt die Einstellungen links und die Fotos rechts, mit neutralen Hinweisen und ohne Cosmo. Der Wechsel geht jederzeit, eine geladene Vorschau bleibt erhalten. Die Farben gelten in beiden Ansichten. |
 | Bearbeitete Fotos | Original und neue Fassung | „Nur die neue Fassung“ lässt das Original (`IMG_1234`) weg, wenn es `IMG_E1234` gibt (Google Fotos: `IMG_20261205_183010~2`). „Nur das Original“ lässt umgekehrt die Bearbeitung weg. Gibt es nur eine der beiden Fassungen, kommt sie immer mit. Das gilt auch für Videos. Liegt im Zielordner schon die jeweils andere Fassung, weist Cosmo in der Vorschau darauf hin, und die Bilder tragen den Vermerk „bearbeitet da“ oder „Original da“. |
 
 ## Verhalten
@@ -123,6 +128,8 @@ Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 
-Der Code steht unter der [MIT-Lizenz](LICENSE). Cosmo ist das Maskottchen des Projekts. Die Bilder in `assets/cosmo` wurden mit KI erstellt und sind von der MIT-Lizenz ausgenommen: Sie dürfen unverändert zusammen mit PhotoImport weitergegeben, aber nicht für andere Projekte verwendet werden.
+Made by SommerLab19.
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Cosmo ist das Maskottchen des Projekts. Die Bilder in `assets/cosmo` sind mit Unterstützung von KI entstanden und von der MIT-Lizenz ausgenommen: Sie dürfen unverändert zusammen mit PhotoImport weitergegeben, aber nicht für andere Projekte verwendet werden.
 
 PhotoImport ist ein privates Projekt und steht in keiner Verbindung zu Apple oder Google. iPhone, iCloud und iTunes sind Marken von Apple Inc., Android ist eine Marke von Google LLC.
